@@ -4,7 +4,7 @@
 <h1 align="center">小牧 MOO</h1>
 <p align="center"><strong>小牧盯着，你去忙。</strong><br>Multi-agent Operations Overseer</p>
 <p align="center">
-  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="https://github.com/cangercat/MOO/actions/workflows/check.yml">构建下载</a> · <a href="https://github.com/cangercat/MOO/issues">反馈</a>
+  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="https://github.com/cangercat/MOO/releases/latest/download/MOO.zip"><strong>下载最新版（ZIP）</strong></a> · <a href="#安装">安装说明</a> · <a href="https://github.com/cangercat/MOO/issues">反馈</a>
 </p>
 
 在 Google Antigravity（AGY）里同时跑几个 Codex 任务，回到对话时，先看哪一个？小牧把进行中的任务排在前面。点开一条，运行中看实时事件，完成后直接读回复。返回时，搜索条件和列表位置还在。
@@ -31,22 +31,28 @@
 
 ## 安装
 
+[**直接下载 MOO.zip**](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) · [版本说明](https://github.com/cangercat/MOO/releases/latest) · [SHA-256 校验文件](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip.sha256)
+
+Windows、macOS 和 Linux 共用一个安装包。无需登录 GitHub。包内已包含侧栏和运行依赖，解压后即可安装。
+
 准备好 Google Antigravity、Git、Node.js 20 或更高版本，以及已登录、支持 `codex app-server` 的 Codex CLI 或 Desktop。构建环境使用 Node.js 22。若 AGY 找不到 Codex，可在启动 AGY 的环境里将 `CODEX_BINARY_PATH` 设为可执行文件的绝对路径。
 
 在 Windows 上，小牧会先查找当前用户注册的 Codex 商店安装。通常无需将带版本号的 `WindowsApps` 路径加入 `PATH`。若偶尔查询超时，可以立即重试。若手动指定了路径，更新 Codex 后请确认它仍指向 `app\resources\codex.exe`，然后重启 AGY。
 
-**已安装过 agy-whip-codex 的用户，请先看下方的迁移说明。**
+**已安装过 agy-whip-codex？** 请先看[迁移说明](#从-codex-监工迁移)，保留原有任务和黑板。
 
-### 下载已构建的插件
+### 使用安装包
 
-登录 GitHub，打开 [MOO 的构建记录](https://github.com/cangercat/MOO/actions/workflows/check.yml)，选择 `main` 上最近一次成功的运行，在 **Artifacts** 下载 **MOO**。解压后，把包含 `plugin.json` 的 `moo` 文件夹放到对应位置。
+1. 解压 `MOO.zip`，找到直接包含 `plugin.json` 的 `moo` 文件夹。
+2. 把整个 `moo` 文件夹放进下表对应的 `plugins` 目录。若已有同名目录，请先备份。
+3. 重新打开 AGY，在「插件」里选择 **小牧 MOO · 会话**。
 
 | 系统 | 放好后的文件路径 |
 | --- | --- |
 | Windows | `%USERPROFILE%\.gemini\config\plugins\moo\plugin.json` |
 | macOS / Linux | `~/.gemini/config/plugins/moo/plugin.json` |
 
-重新打开 AGY，进入「插件」。若找不到小牧，先检查有没有多套一层 `moo` 目录。构建包包含侧栏和运行依赖，使用 GitHub 的 **Code → Download ZIP** 下载源码则需要自行构建。
+若找不到小牧，先确认路径中没有多套一层 `moo`。GitHub 的 **Code → Download ZIP** 和 Release 下的 **Source code** 都是源码，需要按下方步骤构建。
 
 ### 从源码安装
 

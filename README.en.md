@@ -4,7 +4,7 @@
 <h1 align="center">MOO · 小牧</h1>
 <p align="center"><strong>Let MOO watch the herd.</strong><br>Multi-agent Operations Overseer</p>
 <p align="center">
-  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/cangercat/MOO/actions/workflows/check.yml">Download a build</a> · <a href="https://github.com/cangercat/MOO/issues">Report an issue</a>
+  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/cangercat/MOO/releases/latest/download/MOO.zip"><strong>Download latest (ZIP)</strong></a> · <a href="#install">Install</a> · <a href="https://github.com/cangercat/MOO/issues">Report an issue</a>
 </p>
 
 MOO is a sidebar for managing Codex tasks in Google Antigravity (AGY). Running tasks appear first. Open a task to follow live events or read the completed reply. When you go back, the list remembers your search and scroll position.
@@ -31,22 +31,28 @@ Press `/` to search the list or board. `Esc` closes the open control first, then
 
 ## Install
 
+[**Download MOO.zip**](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) · [Release notes](https://github.com/cangercat/MOO/releases/latest) · [SHA-256 checksum](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip.sha256)
+
+Windows, macOS and Linux use the same ZIP. You can download it without signing in to GitHub. The archive includes the built sidebar and its runtime dependencies.
+
 You need Google Antigravity, Git, Node.js 20 or later and a signed-in Codex CLI or Desktop installation that supports `codex app-server`. The build uses Node.js 22. If AGY cannot find Codex, set `CODEX_BINARY_PATH` to the absolute path of the executable in the environment that launches AGY.
 
 On Windows, MOO looks up the current user’s registered Codex Store installation. You can usually leave versioned `WindowsApps` folders out of `PATH`. If a lookup times out, you can retry immediately. If you manually set a path for the Store installation, check that it still points to `app\resources\codex.exe` after an update and restart AGY.
 
-**If you already use agy-whip-codex, read the migration instructions below first.**
+**Already using agy-whip-codex?** Read the [migration instructions](#migrate-from-codex-overseer) first to keep your tasks and boards.
 
-### Download the built plugin
+### Install from the ZIP
 
-Sign in to GitHub, open the [MOO workflow](https://github.com/cangercat/MOO/actions/workflows/check.yml) and select the latest successful run on `main`. Download **MOO** under **Artifacts**. Extract it and place the `moo` folder containing `plugin.json` in the plugins directory.
+1. Extract `MOO.zip` and locate the `moo` folder with `plugin.json` directly inside it.
+2. Copy the entire `moo` folder into the `plugins` directory for your platform below. Back up any existing folder with the same name first.
+3. Reopen AGY and select **小牧 MOO · 会话** in the Plugins menu.
 
 | Platform | Expected file after installation |
 | --- | --- |
 | Windows | `%USERPROFILE%\.gemini\config\plugins\moo\plugin.json` |
 | macOS / Linux | `~/.gemini/config/plugins/moo/plugin.json` |
 
-Reopen AGY and look in Plugins. If MOO is missing, check for an extra nested `moo` folder. The artifact includes the built panel and production dependencies. GitHub’s **Code → Download ZIP** provides source files that require a local build.
+If MOO is missing, check for an extra nested `moo` folder. GitHub’s **Code → Download ZIP** and the **Source code** links on the release page provide source files that require a local build.
 
 ### Install from source
 
