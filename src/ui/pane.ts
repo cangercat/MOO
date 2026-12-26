@@ -1,6 +1,6 @@
 import { escapeHtml as esc } from "./html.ts";
 
-type Task = { jobId: string; sessionId?: string; agentName: string; status: string; title: string; model: string; updatedAt?: string; startedAt: string; workspace?: {label?: string} };
+type Task = { jobId: string; sessionId?: string; agentName: string; status: string; title: string; model: string; updatedAt?: string; startedAt: string; finishedAt?: string; workspace?: {label?: string} };
 type Session = { sessionId: string; label: string; jobCount: number; messageCount: number; updatedAt?: string };
 type Message = { id: string; from: string; to: string; body: string; ts: string; type: string };
 type State = {jobs: Task[]; sessions: Session[]; board?: {sessionId:string; messages:Message[]; pins: {title:string;content:string}[]}|null; selectedJob?: Task|null};
@@ -40,6 +40,37 @@ function match(query:string,...parts:(string|undefined)[]){
 }
 const field=(id:string,label:string)=>`<label class="find">${search}<input type="search" autocomplete="off" id="${id}" aria-label="${label}" placeholder="${label}"></label>`;
 const toggle=(id:string,title:string,svg:string)=>`<button type="button" class="icon" id="${id}" title="${title}" aria-label="${title}" aria-expanded="false">${svg}</button>`;
+function elapsed(start:number,end:number){
+  if(!Number.isFinite(start)||!Number.isFinite(end))return "—";
+  const sec=Math.max(0,Math.floor((end-start)/1000));
+  const hours=Math.floor(sec/3600);
+  return (hours ? hours+":" : "")+pad(Math.floor(sec/60)%60)+":"+pad(sec%60);
+}
+
+// The current second never becomes part of the cached row markup.
+export function durationTag(job:Pick<Task,"status"|"startedAt"|"updatedAt"|"finishedAt">){
+  const start=Date.parse(job.startedAt);
+  if(job.status==="running"&&Number.isFinite(start)){
+    return `<time role="timer" data-running-since="${start}" title="已运行"></time>`;
+  }
+  const end=Date.parse(job.finishedAt||job.updatedAt||"");
+  return `<time title="任务耗时">${elapsed(start,end)}</time>`;
+}
+
+// Different jobs start at different fractions of a second. Wake at the
+// earliest actual boundary so snapshots and slow callbacks never shift it.
+export function paintDurations(clocks:HTMLElement[],now:number){
+  let next=Infinity;
+  for(const clock of clocks){
+    const start=Number(clock.dataset.runningSince);
+    if(!Number.isFinite(start))continue;
+    const text=elapsed(start,now);
+    if(clock.textContent!==text)clock.textContent=text;
+    next=Math.min(next,now+1000-(Math.max(0,now-start)%1000));
+  }
+  return next;
+}
+
 export function jobRow(job:Task,tags:string){
   const st=Object.hasOwn(names,job.status)?job.status:"failed";
   const time=job.updatedAt||job.startedAt;
@@ -47,7 +78,8 @@ export function jobRow(job:Task,tags:string){
     <span class="task-icon ${st}">${st==="completed"?check:st==="running"?'<i></i>':st==="failed"?"!":"–"}</span>
     <span class="task-name">${esc(job.title||job.agentName)}</span>
     <span class="task-meta badges">${tags}</span>
-    <span class="task-state ${st}" title="${stamp(time)}">${names[st]}</span></button>`;
+    <span class="task-progress"><span class="task-state ${st}" title="${stamp(time)}">${names[st]}</span>
+      ${durationTag(job)}</span></button>`;
 }
 // AGY's preload updates CSS variables in place. Native controls also need color-scheme.
 function observePalette(){

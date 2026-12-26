@@ -22,7 +22,7 @@ Open **小牧 MOO · 会话** in AGY’s Plugins menu. In a workspace with a Git
 
 > Ask Codex to review my current changes. Identify the three issues most likely to affect users, include file locations and explain how to verify each one. Do not edit files.
 
-1. **Check progress.** In **会话** (Sessions), search by task or worker. Each row shows the model, reasoning effort, service tier and sandbox.
+1. **Check progress.** In **会话** (Sessions), search by task or worker. Elapsed time appears below the status on the right. It updates every second and stops when the task ends. The tags on the left show the model, reasoning effort, service tier and sandbox.
 2. **Review a result.** Open a task to switch between events, the Codex reply, Git Diff and the original instructions. Select **发回对话** to send a follow-up to the conversation.
 3. **Find earlier tasks.** Click the conversation name at the top left or press `Ctrl / ⌘ + K`. In an empty conversation, select **查看全部历史** (View all history). Otherwise, open the filter next to search and choose **全部历史**.
 4. **Hand work over.** Use **黑板** (Board) to pin decisions, leave messages and flag blockers. Each conversation has its own board. Switch back to the corresponding AGY conversation before sending follow-ups on a historical task.

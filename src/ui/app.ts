@@ -3,7 +3,7 @@ import { z } from "zod";
 import { DIFF_TRUNCATION_PREFIX, fileStatusClass, LIVE_DIFF_HEADER, renderDiff } from "./diff.ts";
 import { nextDiffState } from "./diff-state.ts";
 import { escapeHtml } from "./html.ts";
-import { jobRow, mountPanel } from "./pane.ts";
+import { durationTag, jobRow, mountPanel, paintDurations } from "./pane.ts";
 import { asNativePane, nativePane } from "./native.ts";
 import { setRichText } from "./markdown.ts";
 
@@ -425,45 +425,23 @@ function isSettingsDirty(): boolean {
   return settingsRevision !== savedRevision;
 }
 
-function fmtDuration(start: number, end: number): string {
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return "—";
-  const sec = Math.max(0, Math.floor((end - start) / 1000));
-  if (sec < 60) return `${sec}s`;
-  return `${Math.floor(sec / 60)}m${String(sec % 60).padStart(2, "0")}s`;
-}
-
-// Keep the row markup stable between polls. Only the clock text changes.
-function durationTag(job: JobSummary, badge = false): string {
-  const start = Date.parse(job.startedAt);
-  const running = job.status === "running" && Number.isFinite(start);
-  const live = running ? ` data-running-since="${start}"` : "";
-  const text = running ? "" : fmtDuration(start, Date.parse(job.finishedAt || job.updatedAt));
-  return `<time${badge ? ' class="badge meta"' : ""}${live} title="${running ? "已运行" : "任务耗时"}">${text}</time>`;
-}
-
 let durationTimer: number | undefined;
 let runningClocks: HTMLElement[] = [];
 
 function tickDurations() {
-  const now = Date.now();
-  for (const clock of runningClocks) {
-    const text = fmtDuration(Number(clock.dataset.runningSince), now);
-    if (clock.textContent !== text) clock.textContent = text;
+  const next = paintDurations(runningClocks, Date.now());
+  if (Number.isFinite(next)) {
+    durationTimer = window.setTimeout(tickDurations, Math.max(1, next - Date.now()));
   }
 }
 
 function syncDurationClock() {
+  window.clearTimeout(durationTimer);
   runningClocks = document.hidden ? [] : [
     ...el.jobsList.querySelectorAll<HTMLElement>("time[data-running-since]"),
     ...(renderedJobId ? el.detailMeta.querySelectorAll<HTMLElement>("time[data-running-since]") : []),
   ];
-  if (!runningClocks.length) {
-    window.clearInterval(durationTimer);
-    durationTimer = undefined;
-    return;
-  }
-  tickDurations();
-  durationTimer ??= window.setInterval(tickDurations, 1000);
+  if (runningClocks.length) tickDurations();
 }
 document.addEventListener("visibilitychange", syncDurationClock);
 
@@ -1202,8 +1180,7 @@ function renderContent(snap: Snapshot) {
       <span class="badge meta">${escapeHtml(j.model)} · ${escapeHtml(j.reasoningEffort)}</span>
       ${speed}<span class="badge meta">${escapeHtml(j.sandbox)}</span>
       ${workspaceBadge(j.workspace)}
-      ${j.whipCount > 0 ? `<span class="badge whip">第 ${j.whipCount} 鞭</span>` : ""}
-      ${durationTag(j, true)}`);
+      ${j.whipCount > 0 ? `<span class="badge whip">第 ${j.whipCount} 鞭</span>` : ""}`);
   }).join("");
   if (setButtonList(el.jobsList, jobsHtml, "data-job-id")) {
     for (const item of el.jobsList.querySelectorAll<HTMLButtonElement>(".job-item")) {
@@ -1235,8 +1212,12 @@ function renderContent(snap: Snapshot) {
     detail.resolvedServiceTier || (detail.turnServiceTier !== undefined ? detail.turnServiceTier : detail.serviceTier);
   const detailTier = normalizeServiceTier(detailRawTier);
   const detailTierPart = ` · Tier ${detailRawTier === undefined ? "未记录" : serviceTierLabel(detailTier, detail.model)}`;
-  el.detailMeta.textContent = `${detail.agentName} · ${statusLabel(detailStatus)}${detailTierPart} · `;
-  el.detailMeta.insertAdjacentHTML("beforeend", durationTag(detail));
+  const meta = `${detail.agentName} · ${statusLabel(detailStatus)}${detailTierPart} · `;
+  const header = escapeHtml(meta) + durationTag(detail);
+  if (buttonMarkup.get(el.detailMeta) !== header) {
+    el.detailMeta.innerHTML = header;
+    buttonMarkup.set(el.detailMeta, header);
+  }
   el.detailThread.textContent = detail.threadId ? detail.threadId.slice(0, 14) : detail.jobId;
   renderDetailWorkspace(detail.workspace, switchedJob);
 

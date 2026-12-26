@@ -1121,11 +1121,12 @@
     .section-label[aria-expanded=false] svg,#pins-toggle[aria-expanded=false] svg:last-child {transform:rotate(-90deg)}
     #app .job-item {flex:none;display:grid;grid-template-columns:17px minmax(0,1fr) auto;align-items:start;gap:4px 10px;background:none;box-shadow:none;border:none;border-radius:7px;padding:11px 8px;margin:0;line-height:19px;text-align:left;width:100%;font-weight:400}
     #app .job-item .task-name {font-size:13.5px;line-height:20px;font-weight:500;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;color:var(--ink-1)}
-    #app .job-item time {grid-area:1/3;line-height:20px}
-    #app .task-meta {grid-area:2/2/3/-1;font-size:12px;color:var(--ink-2);line-height:16px;white-space:normal;display:flex;align-items:center;flex-wrap:wrap;gap:4px 5px;margin-top:3px}
+    #app .task-progress {grid-area:1/3/3/4;display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:42px;white-space:nowrap}
+    #app .task-progress time {line-height:19px;font-variant-numeric:tabular-nums;direction:ltr}
+    #app .task-meta {grid-area:2/2/3/3;font-size:12px;color:var(--ink-2);line-height:16px;white-space:normal;display:flex;align-items:center;flex-wrap:wrap;gap:4px 5px;margin-top:3px}
     #app .task-meta .badge {border-radius:4px;background:var(--surface-subtle);color:var(--ink-2);padding:2px 6px;border:0;font:400 11.5px/15px var(--font);max-width:100%;margin:0;min-width:0}
     #app .task-meta .badge.board-role,#app .task-meta :is(.whip,.speed) {background:color-mix(in srgb,var(--accent) 8%,transparent);color:var(--accent)}
-    #app .task-state {grid-area:1/3;font-size:11.5px;line-height:20px;color:var(--ink-2)}
+    #app .task-state {font-size:11.5px;line-height:20px;color:var(--ink-2)}
     #app .task-state.running{color:var(--accent)}
     #app .task-state.failed{color:var(--err)}
     #app .task-meta .badge.badge-wt {color:var(--ink-1)}
