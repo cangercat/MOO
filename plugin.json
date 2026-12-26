@@ -1,0 +1,15 @@
+{
+  "name": "moo",
+  "displayName": "小牧 MOO",
+  "version": "0.1.0",
+  "description": "在 Antigravity 里跟进 Codex 任务、查看回复与代码差异，按会话管理黑板。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开小牧，查看这次对话的任务进度",
+    "让 Codex 只读审查当前改动，把发现按影响排序",
+    "让 Codex 修复测试并说明如何验证"
+  ],
+  "author": "cangercat",
+  "homepage": "https://github.com/cangercat/MOO",
+  "repository": "https://github.com/cangercat/MOO"
+}

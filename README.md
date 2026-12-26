@@ -1,0 +1,84 @@
+<p align="center">
+  <img src="assets/logo.svg" width="100" height="100" alt="小牧的奶牛图标">
+</p>
+<h1 align="center">小牧 MOO</h1>
+<p align="center"><strong>小牧盯着，你去忙。</strong><br>Multi-agent Operations Overseer</p>
+<p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="https://github.com/cangercat/MOO/actions/workflows/check.yml">构建下载</a> · <a href="https://github.com/cangercat/MOO/issues">反馈</a>
+</p>
+
+在 Google Antigravity（AGY）里同时跑几个 Codex 任务，回到对话时，先看哪一个？小牧把进行中的任务排在前面。点开一条，运行中看实时事件，完成后直接读回复。返回时，搜索条件和列表位置还在。
+
+<p align="center">
+  <img src="assets/sessions.png" width="31%" alt="会话列表里的成员、模型、推理强度和服务档位">
+  <img src="assets/reply.png" width="31%" alt="独立任务详情中的 Codex 回复和发回对话入口">
+  <img src="assets/board.png" width="31%" alt="会话黑板中的置顶信息、提问与交接">
+</p>
+<p align="center"><sub>会话 · 任务详情 · 黑板　｜　截图使用演示数据，面板颜色跟随 AGY 主题。</sub></p>
+
+## 第一次使用
+
+安装后，在 AGY 的「插件」里打开 **小牧 MOO · 会话**。在有 Git 仓库的工作区试一句只读任务。
+
+> 让 Codex 只读检查当前改动，列出最有可能影响用户的三个问题。给出文件位置和验证方法，不要修改文件。
+
+1. **看进度**　打开「会话」，按任务名或成员搜索。每行保留模型、推理强度、Service Tier 和权限标签。
+2. **核对结果**　点开任务，在「实时事件」「Codex 回复」「Git Diff」「派活指令」之间切换。需要补测时，点「发回对话」写下具体要求。
+3. **找回旧任务**　点左上角会话名，或按 `Ctrl / ⌘ + K`。新对话里可以直接点「查看全部历史」。已有任务时，从搜索框旁的筛选按钮切换到「全部历史」。
+4. **交接工作**　用「黑板」置顶约定、发消息和记录阻塞。不同对话各有一块黑板。浏览其他对话的任务时，先切回对应的 AGY 对话再返工。
+
+在列表或黑板上按 `/` 搜索。按 `Esc` 先收起弹出的控件，再返回列表。宿主提供对话 ID 时小牧会自动跟随。没有收到 ID 时，可以手动选择会话。
+
+## 安装
+
+准备好 Google Antigravity、Git、Node.js 20 或更高版本，以及已登录、支持 `codex app-server` 的 Codex CLI 或 Desktop。构建环境使用 Node.js 22。若 AGY 找不到 Codex，可在启动 AGY 的环境里将 `CODEX_BINARY_PATH` 设为可执行文件的绝对路径。
+
+**已安装过 agy-whip-codex 的用户，请先看下方的迁移说明。**
+
+### 下载已构建的插件
+
+登录 GitHub，打开 [MOO 的构建记录](https://github.com/cangercat/MOO/actions/workflows/check.yml)，选择 `main` 上最近一次成功的运行，在 **Artifacts** 下载 **MOO**。解压后，把包含 `plugin.json` 的 `moo` 文件夹放到对应位置。
+
+| 系统 | 放好后的文件路径 |
+| --- | --- |
+| Windows | `%USERPROFILE%\.gemini\config\plugins\moo\plugin.json` |
+| macOS / Linux | `~/.gemini/config/plugins/moo/plugin.json` |
+
+重新打开 AGY，进入「插件」。若找不到小牧，先检查有没有多套一层 `moo` 目录。构建包包含侧栏和运行依赖，使用 GitHub 的 **Code → Download ZIP** 下载源码则需要自行构建。
+
+### 从源码安装
+
+在 PowerShell、macOS 终端或 Linux shell 里执行以下命令。已有安装目录时请先备份，避免覆盖个人改动。
+
+```sh
+git clone https://github.com/cangercat/MOO.git "$HOME/.gemini/config/plugins/moo"
+cd "$HOME/.gemini/config/plugins/moo"
+npm ci
+npm run build:ui
+```
+
+### 从 Codex 监工迁移
+
+AGY 按插件的**安装目录名**区分本地数据。全新安装到 `moo` 会使用独立的数据目录。要继续看原来的任务和黑板，请保留原安装目录名。
+
+1. 等现有任务完成，退出 AGY。把原插件目录备份到 `plugins` 之外，另行备份 `~/.gemini/antigravity/plugin_data/agy-whip-codex/`。
+2. 把已构建的小牧放到原来的 `~/.gemini/config/plugins/agy-whip-codex/`，确认 `plugin.json` 就在该目录下。只替换程序文件，保留原来的 `plugin_data`。
+3. 重新打开 AGY，在「全部历史」中核对旧任务。若原安装使用其他目录名，以上路径也要使用同一个名称。避免同时启用两个读取同一份任务数据的实例。
+
+侧栏空白时，先确认 `dist/monitor.html` 存在。若重载后提示「连接断开」，关闭旧侧栏页再从插件列表打开。历史为空时先核对目录名，不要清空黑板。
+
+## 模型与会话
+
+- **模型设置**　默认沿用保存的模型、推理强度和服务档位。明确要求按任务选择时，随附的 [Skill](skills/codex-overseer/SKILL.md) 会指导 AGY 在已知可用的模型中选择，并根据验证结果安排返工。不会自行开启加速档位。
+- **本地 Codex 会话**　「全部历史」列出插件保存的任务。查找其他 Codex 线程时，可明确要求 AGY 用 `codex_list_threads` 查找、用 `codex_read_thread` 分页读取。确认目标后可用 `codex_dispatch` 的 `thread_id` 继续。若其他客户端正在写入该线程，请先在原客户端结束操作。
+- **权限与隐私**　只读审查可明确指定 `read-only`。写入任务受侧栏沙箱上限约束。任务、黑板和设置保存在本机。交给 AGY 或 Codex 的内容会进入相应服务的处理流程，请勿在提示词或共享黑板中放入密钥。可设置 `CODEX_OVERSEER_DISABLE_UPDATE_CHECK=1` 关闭 GitHub 版本检查。
+
+## 开发与验证
+
+在源码目录安装依赖后，运行 `npm test` 执行回归测试，运行 `npm run package` 生成可安装的 `artifacts/build-*/moo/`。GitHub Actions 在 Windows、Linux 和两种 Mac 架构上检查构建与测试。原生侧栏的交互还需要 AGY 宿主验证。
+
+## 来源与许可
+
+小牧基于 [kingrichsound/agy-whip-codex](https://github.com/kingrichsound/agy-whip-codex/tree/0d169e38148936af60c74e2dd7146b31221cfb0e) 开发，由 [cangercat](https://github.com/cangercat) 独立维护。感谢原作者提供 Codex 任务执行、黑板和工作树管理功能。小牧增加了原生侧栏、会话跟随、独立任务详情和本地线程接入。
+
+[MIT 许可](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md)

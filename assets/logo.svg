@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" width="144" height="144" role="img" aria-labelledby="moo-title">
+  <title id="moo-title">MOO · 小牧</title>
+  <rect width="144" height="144" rx="36" fill="#20443d"/>
+  <g stroke="#122f2c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#ffd271" d="M35 47Q20 40 30 18Q35 30 52 32L92 32Q109 30 114 18Q124 40 109 47Z"/>
+    <path fill="#f8ead4" d="M45 48Q28 35 10 52Q19 79 45 68M99 48Q116 35 134 52Q125 79 99 68"/>
+    <path fill="none" stroke="#e49079" stroke-width="7" d="m24 56 8 3m88-3-8 3"/>
+    <path fill="#e9a44e" d="M52 105Q72 116 92 105L89 121Q72 131 55 121Z"/>
+    <circle fill="#ffcf65" cx="72" cy="122" r="10"/>
+    <path fill="none" stroke-width="3.4" d="M72 126v4"/>
+    <path fill="#fffae9" d="M30 79C30 46 44 29 72 29S114 46 114 79Q114 112 72 112T30 79Z"/>
+    <path fill="#294e47" stroke="none" d="M66 32C66 53 52 49 55 62S41 83 32 76C32 48 45 33 66 32Z"/>
+    <path fill="#fffae9" d="M57 34q7-15 25-12l-7 6q10-2 14 5" />
+    <path fill="none" stroke="#fff8e2" stroke-width="7.5" d="M48 62v5"/>
+    <path fill="none" stroke-width="7.5" d="M94 62v5"/>
+    <path fill="#ffb79e" d="M41 93C41 80 53 76 72 76S103 80 103 93Q103 110 72 110T41 93Z"/>
+    <path fill="none" stroke-width="6" d="m58 90-1 3m29-3 1 3"/>
+    <path fill="none" stroke-width="2.8" d="M66 99q6 5 12 0"/>
+  </g>
+</svg>
