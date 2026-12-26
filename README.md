@@ -33,6 +33,8 @@
 
 准备好 Google Antigravity、Git、Node.js 20 或更高版本，以及已登录、支持 `codex app-server` 的 Codex CLI 或 Desktop。构建环境使用 Node.js 22。若 AGY 找不到 Codex，可在启动 AGY 的环境里将 `CODEX_BINARY_PATH` 设为可执行文件的绝对路径。
 
+在 Windows 上，小牧会先查找当前用户注册的 Codex 商店安装。通常无需将带版本号的 `WindowsApps` 路径加入 `PATH`。若偶尔查询超时，可以立即重试。若手动指定了路径，更新 Codex 后请确认它仍指向 `app\resources\codex.exe`，然后重启 AGY。
+
 **已安装过 agy-whip-codex 的用户，请先看下方的迁移说明。**
 
 ### 下载已构建的插件

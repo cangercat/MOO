@@ -152,8 +152,31 @@ async function collectGitInfo(cwd, base) {
 }
 
 const WINDOWS_APP_CACHE_TTL_MS = 60_000;
-let windowsAppCodexCache = { checkedAt: 0, value: null, hasValue: false };
-let windowsAppCodexInFlight = null;
+
+// Every job runner is a new process. Prefer a small native registry lookup
+// over starting PowerShell on each cold launch. Never execute a registry value.
+function parseWindowsAppPackages(stdout, programFiles) {
+  if (!programFiles || !path.win32.isAbsolute(programFiles)) return [];
+  return String(stdout).split(/\r?\n/)
+    .map(line => path.win32.basename(line.trim()))
+    .filter(name => /^OpenAI\.Codex_\d+(?:\.\d+){3}_(x64|arm64|x86|neutral)__2p2nqsd0c76g0$/i.test(name))
+    .map(name => path.win32.join(programFiles, "WindowsApps", name));
+}
+
+async function queryWindowsAppRegistry() {
+  const systemRoot = process.env.SystemRoot;
+  const programFiles = process.env.ProgramW6432 || process.env.ProgramFiles;
+  if (!systemRoot || !path.isAbsolute(systemRoot) || !programFiles) return null;
+  const key = "HKCU\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Packages";
+  try {
+    const { stdout } = await execFileAsync(path.join(systemRoot, "System32", "reg.exe"),
+      ["query", key, "/f", "OpenAI.Codex_*", "/k"],
+      { windowsHide: true, encoding: "utf8", timeout: 5_000 });
+    return await pickNewestCodexBinary(parseWindowsAppPackages(stdout, programFiles));
+  } catch {
+    return null;
+  }
+}
 
 function parseAppxVersion(dir) {
   const match = path.basename(dir).match(/^OpenAI\.Codex_(\d+(?:\.\d+){0,3})_/i);
@@ -213,7 +236,7 @@ async function queryRegisteredWindowsAppCodex() {
         "-Command",
         "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; (Get-AppxPackage -Name 'OpenAI.Codex').InstallLocation",
       ],
-      { windowsHide: true, encoding: "utf8", timeout: 5000 }
+      { windowsHide: true, encoding: "utf8", timeout: 15_000 }
     );
     const locations = String(stdout ?? "")
       .split(/\r?\n/)
@@ -241,38 +264,49 @@ async function scanWindowsAppsDirectoryCodex() {
   }
 }
 
-async function findLatestWindowsAppCodex() {
-  if (process.platform !== "win32") return null;
-  const now = Date.now();
-  if (windowsAppCodexCache.hasValue && now - windowsAppCodexCache.checkedAt < WINDOWS_APP_CACHE_TTL_MS) {
-    if (!windowsAppCodexCache.value || (await isRegularFile(windowsAppCodexCache.value))) {
-      return windowsAppCodexCache.value;
+function createWindowsAppResolver(probe, { now = Date.now, isFile = isRegularFile } = {}) {
+  let cached = null;
+  let checkedAt = 0;
+  let inFlight;
+  return async function resolve() {
+    const previous = cached;
+    if (previous && now() - checkedAt < WINDOWS_APP_CACHE_TTL_MS && await isFile(previous)) {
+      return previous;
     }
-  }
-  if (windowsAppCodexInFlight) return windowsAppCodexInFlight;
-  const probe = (async () => {
-    const found = (await queryRegisteredWindowsAppCodex()) || (await scanWindowsAppsDirectoryCodex());
-    windowsAppCodexCache = { checkedAt: Date.now(), value: found, hasValue: true };
-    return found;
-  })();
-  windowsAppCodexInFlight = probe;
-  try {
-    return await probe;
-  } finally {
-    if (windowsAppCodexInFlight === probe) windowsAppCodexInFlight = null;
-  }
+    if (inFlight) return inFlight;
+    inFlight = (async () => {
+      const found = await probe();
+      // Failed probes must not hide a usable installation or block the next retry.
+      cached = found || (previous && await isFile(previous) ? previous : null);
+      if (cached) checkedAt = now();
+      return cached;
+    })();
+    try {
+      return await inFlight;
+    } finally {
+      inFlight = undefined;
+    }
+  };
 }
 
+const resolveWindowsApp = createWindowsAppResolver(async () =>
+  (await queryWindowsAppRegistry()) || (await queryRegisteredWindowsAppCodex()) || (await scanWindowsAppsDirectoryCodex()));
+
+async function findLatestWindowsAppCodex() {
+  return process.platform === "win32" ? resolveWindowsApp() : null;
+}
 
 async function findPathCodex() {
   const windows = process.platform === "win32";
   const searchPath = process.env.PATH ?? "";
   const dirs = searchPath.split(path.delimiter);
-  if (windows) dirs.unshift(process.cwd());
-  const extensions = windows ? (process.env.PATHEXT || ".COM;.EXE;.BAT;.CMD").split(";") : [""];
+  const extensions = windows ? (process.env.PATHEXT || ".COM;.EXE;.BAT;.CMD").split(";")
+    .filter(ext => /^\.(com|exe|bat|cmd)$/i.test(ext)) : [""];
   for (const dir of dirs) {
+    const folder = dir.replace(/^"(.*)"$/, "$1");
+    if (windows && !path.isAbsolute(folder)) continue;
     for (const extension of extensions) {
-      const candidate = path.resolve(dir.replace(/^"(.*)"$/, "$1"), "codex" + extension);
+      const candidate = path.resolve(folder, "codex" + extension);
       if (!(await isRegularFile(candidate))) continue;
       if (!windows) {
         try {
@@ -303,11 +337,24 @@ async function launchSpec(command, args, executable) {
   return { command, args, sourceKey };
 }
 
+async function resolveWindowsCli(executable, args) {
+  if (!executable) {
+    throw new Error("找不到 Codex CLI。请确认已安装 Codex，或在启动 AGY 前将 CODEX_BINARY_PATH 设为 codex.exe 的绝对路径。");
+  }
+  if (!/\.(cmd|bat)$/i.test(executable)) return launchSpec(executable, args, executable);
+  // Only a known npm shim needs cmd.exe. No user-supplied task data goes to the shell.
+  if (/[%"\r\n]/.test(executable)) throw new Error("请将 CODEX_BINARY_PATH 直接指向 codex.exe。");
+  const cmd = path.join(process.env.SystemRoot, "System32", "cmd.exe");
+  const spec = await launchSpec(cmd, ["/d", "/v:off", "/s", "/c", '""' + executable + '" app-server --stdio"'], executable);
+  return { ...spec, windowsVerbatimArguments: true };
+}
+
 async function resolveCodexLaunchSpec() {
   const args = ["app-server", "--stdio"];
   const override = process.env.CODEX_BINARY_PATH;
   if (override && (await isRegularFile(override))) {
     const executable = path.resolve(override);
+    if (process.platform === "win32") return resolveWindowsCli(executable, args);
     return launchSpec(executable, args, executable);
   }
   const winApp = await findLatestWindowsAppCodex();
@@ -318,7 +365,7 @@ async function resolveCodexLaunchSpec() {
     if (codexJs && (await isRegularFile(codexJs))) {
       return launchSpec(process.execPath, [codexJs, ...args], codexJs);
     }
-    return launchSpec("cmd.exe", ["/d", "/s", "/c", "codex app-server --stdio"], await findPathCodex());
+    return resolveWindowsCli(await findPathCodex(), args);
   }
   return launchSpec("codex", args, await findPathCodex());
 }
@@ -831,6 +878,7 @@ class CodexAppServerClient {
       stdio: ["pipe", "pipe", "pipe"],
       detached: process.platform !== "win32",
       windowsHide: true,
+      windowsVerbatimArguments: spec.windowsVerbatimArguments ?? false,
     });
     const conn = {
       gen,
@@ -1501,6 +1549,7 @@ class CodexAppServerClient {
 export {
   gitEnvironment, runGit, worktreeGit, prepareWorktree, parsePorcelainZ, collectGitInfo,
   parseAppxVersion, compareAppxVersions, isRegularFile, pickNewestCodexBinary,
+  createWindowsAppResolver, parseWindowsAppPackages, queryWindowsAppRegistry, resolveWindowsCli,
   queryRegisteredWindowsAppCodex, scanWindowsAppsDirectoryCodex, findLatestWindowsAppCodex, resolveCodexLaunchSpec,
   killProcessTree, killProcessTreeSync, describeThreadItem, threadConfig, threadDeveloperInstructions, buildSandboxPolicy,
   parseListedModels, parseTomlConfigServiceTier, readLocalConfigServiceTier, CodexAppServerClient, truncateDiffText, sliceTailSurrogateSafe,

@@ -33,6 +33,8 @@ Press `/` to search the list or board. `Esc` closes the open control first, then
 
 You need Google Antigravity, Git, Node.js 20 or later and a signed-in Codex CLI or Desktop installation that supports `codex app-server`. The build uses Node.js 22. If AGY cannot find Codex, set `CODEX_BINARY_PATH` to the absolute path of the executable in the environment that launches AGY.
 
+On Windows, MOO looks up the current user’s registered Codex Store installation. You can usually leave versioned `WindowsApps` folders out of `PATH`. If a lookup times out, you can retry immediately. If you manually set a path for the Store installation, check that it still points to `app\resources\codex.exe` after an update and restart AGY.
+
 **If you already use agy-whip-codex, read the migration instructions below first.**
 
 ### Download the built plugin

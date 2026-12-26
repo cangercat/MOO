@@ -425,14 +425,47 @@ function isSettingsDirty(): boolean {
   return settingsRevision !== savedRevision;
 }
 
-function fmtDuration(startIso: string, endIso?: string): string {
-  const s = Date.parse(startIso);
-  const e = endIso ? Date.parse(endIso) : Date.now();
-  if (Number.isNaN(s) || Number.isNaN(e)) return "";
-  const sec = Math.max(0, Math.round((e - s) / 1000));
+function fmtDuration(start: number, end: number): string {
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return "—";
+  const sec = Math.max(0, Math.floor((end - start) / 1000));
   if (sec < 60) return `${sec}s`;
-  return `${Math.floor(sec / 60)}m${sec % 60}s`;
+  return `${Math.floor(sec / 60)}m${String(sec % 60).padStart(2, "0")}s`;
 }
+
+// Keep the row markup stable between polls. Only the clock text changes.
+function durationTag(job: JobSummary, badge = false): string {
+  const start = Date.parse(job.startedAt);
+  const running = job.status === "running" && Number.isFinite(start);
+  const live = running ? ` data-running-since="${start}"` : "";
+  const text = running ? "" : fmtDuration(start, Date.parse(job.finishedAt || job.updatedAt));
+  return `<time${badge ? ' class="badge meta"' : ""}${live} title="${running ? "已运行" : "任务耗时"}">${text}</time>`;
+}
+
+let durationTimer: number | undefined;
+let runningClocks: HTMLElement[] = [];
+
+function tickDurations() {
+  const now = Date.now();
+  for (const clock of runningClocks) {
+    const text = fmtDuration(Number(clock.dataset.runningSince), now);
+    if (clock.textContent !== text) clock.textContent = text;
+  }
+}
+
+function syncDurationClock() {
+  runningClocks = document.hidden ? [] : [
+    ...el.jobsList.querySelectorAll<HTMLElement>("time[data-running-since]"),
+    ...(renderedJobId ? el.detailMeta.querySelectorAll<HTMLElement>("time[data-running-since]") : []),
+  ];
+  if (!runningClocks.length) {
+    window.clearInterval(durationTimer);
+    durationTimer = undefined;
+    return;
+  }
+  tickDurations();
+  durationTimer ??= window.setInterval(tickDurations, 1000);
+}
+document.addEventListener("visibilitychange", syncDurationClock);
 
 function fmtTime(iso: string): string {
   const d = new Date(iso);
@@ -1049,6 +1082,7 @@ function renderDetailWorkspace(workspace?: JobWorkspace, switchedJob = false) {
 function renderSnapshot(snap: Snapshot) {
   panel.beforeBoard(snap);
   renderContent(snap);
+  syncDurationClock();
   panel.sync(currentSnapshot || snap);
   if (nativePane) {
     const readOnly = !hostSessionId || hostSessionId !== boundSessionId;
@@ -1169,7 +1203,7 @@ function renderContent(snap: Snapshot) {
       ${speed}<span class="badge meta">${escapeHtml(j.sandbox)}</span>
       ${workspaceBadge(j.workspace)}
       ${j.whipCount > 0 ? `<span class="badge whip">第 ${j.whipCount} 鞭</span>` : ""}
-      <span class="badge meta">${escapeHtml(fmtDuration(j.startedAt, j.finishedAt))}</span>`);
+      ${durationTag(j, true)}`);
   }).join("");
   if (setButtonList(el.jobsList, jobsHtml, "data-job-id")) {
     for (const item of el.jobsList.querySelectorAll<HTMLButtonElement>(".job-item")) {
@@ -1201,7 +1235,8 @@ function renderContent(snap: Snapshot) {
     detail.resolvedServiceTier || (detail.turnServiceTier !== undefined ? detail.turnServiceTier : detail.serviceTier);
   const detailTier = normalizeServiceTier(detailRawTier);
   const detailTierPart = ` · Tier ${detailRawTier === undefined ? "未记录" : serviceTierLabel(detailTier, detail.model)}`;
-  el.detailMeta.textContent = `${detail.agentName} · ${statusLabel(detailStatus)}${detailTierPart} · ${fmtDuration(detail.startedAt, detail.finishedAt)}`;
+  el.detailMeta.textContent = `${detail.agentName} · ${statusLabel(detailStatus)}${detailTierPart} · `;
+  el.detailMeta.insertAdjacentHTML("beforeend", durationTag(detail));
   el.detailThread.textContent = detail.threadId ? detail.threadId.slice(0, 14) : detail.jobId;
   renderDetailWorkspace(detail.workspace, switchedJob);
 
@@ -1444,6 +1479,7 @@ function resetScopeView() {
   el.detailCard.style.display = "none";
   const notice = viewScope === "session" && !boundSessionId ? UNBOUND_JOBS_NOTICE : "";
   setButtonList(el.jobsList, notice ? `<div class="empty">${notice}</div>` : "", "data-job-id");
+  syncDurationClock();
   updateScopeUi();
 }
 

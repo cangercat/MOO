@@ -24,6 +24,7 @@ async function connect(){
     // In AGY, execPath is the Electron host. MCP deliberately filters the
     // parent environment. Keep the child in Node mode without forwarding secrets.
     env:{AGY_MONITOR_UI_ONLY:'1',...(process.versions.electron?{ELECTRON_RUN_AS_NODE:'1'}:{}),
+      ...(process.env.CODEX_BINARY_PATH?{CODEX_BINARY_PATH:process.env.CODEX_BINARY_PATH}:{}),
       ...(process.env.CODEX_HOME?{CODEX_HOME:process.env.CODEX_HOME}:{})},
     cwd:root,stderr:'inherit'
   });
