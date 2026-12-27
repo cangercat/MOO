@@ -9,6 +9,12 @@
 
 MOO is a sidebar for managing Codex tasks in Google Antigravity (AGY). Running tasks appear first. Open a task to follow live events or read the completed reply. When you go back, the list remembers your search and scroll position.
 
+**42-second demo · v0.2.0 preview** · [English captions](docs/media/MOO-en.srt)
+
+Two clicks, two orders. Follow a sample checkout bug as Codex fixes it, Claude Code reviews the change and Gemini CLI checks the result. Jump to 0:21 for the Git diff.
+
+https://github.com/user-attachments/assets/98d3c85a-2059-4130-8d7f-6ca8cb9a353a
+
 <p align="center">
   <img src="assets/sessions.png" width="31%" alt="Session list with worker, model, effort and service tier">
   <img src="assets/reply.png" width="31%" alt="A Codex reply with a follow-up action">

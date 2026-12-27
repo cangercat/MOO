@@ -1,0 +1,51 @@
+1
+00:00:00,000 --> 00:00:04,000
+Two fast clicks. Why did I get two orders?
+
+2
+00:00:04,000 --> 00:00:07,000
+In a connected client, pick who runs each task.
+
+3
+00:00:07,000 --> 00:00:10,000
+Codex fixes it. Claude Code reviews. Gemini CLI tests.
+
+4
+00:00:10,000 --> 00:00:13,000
+MOO groups the three jobs in one session.
+
+5
+00:00:13,000 --> 00:00:16,000
+The local viewer is read-only. Assign work in chat.
+
+6
+00:00:16,000 --> 00:00:18,500
+Can I retry a failed order?
+
+7
+00:00:18,500 --> 00:00:21,000
+Claude confirms the lock clears on failure.
+
+8
+00:00:21,000 --> 00:00:24,000
+Open the Git diff for the Codex task.
+
+9
+00:00:24,000 --> 00:00:27,000
+While a request is pending, extra clicks do nothing.
+
+10
+00:00:27,000 --> 00:00:30,000
+Keep the review on the session board.
+
+11
+00:00:30,000 --> 00:00:33,000
+Leave Gemini CLI two checks to run.
+
+12
+00:00:33,000 --> 00:00:37,000
+Two quick clicks again. Just one order.
+
+13
+00:00:37,000 --> 00:00:42,000
+Let MOO watch the herd.

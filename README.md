@@ -9,6 +9,12 @@
 
 在 Google Antigravity（AGY）里同时跑几个 Codex 任务，回到对话时，先看哪一个？小牧把进行中的任务排在前面。点开一条，运行中看实时事件，完成后直接读回复。返回时，搜索条件和列表位置还在。
 
+**42 秒演示 · v0.2.0 预览版** · [中文字幕](docs/media/MOO-zh.srt)
+
+连点两次，怎么下了两单？用一笔模拟订单，看 Codex 修复重复提交、Claude Code 复核、Gemini CLI 验证。0:21 可以看到具体改了哪几行。
+
+https://github.com/user-attachments/assets/8f1ca13c-c8c7-457f-9b3a-48b04b58fd0d
+
 <p align="center">
   <img src="assets/sessions.png" width="31%" alt="会话列表里的成员、模型、推理强度和服务档位">
   <img src="assets/reply.png" width="31%" alt="独立任务详情中的 Codex 回复和发回对话入口">
