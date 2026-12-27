@@ -1,0 +1,16 @@
+# CLI tool permissions. No shell, external MCP, agents or web tools.
+[[rule]]
+toolName = ["read_file", "glob", "grep_search", "list_directory", "complete_task"]
+decision = "allow"
+priority = 999
+
+[[rule]]
+toolName = ["replace", "write_file"]
+modes = ["autoEdit"]
+decision = "allow"
+priority = 999
+
+[[rule]]
+toolName = "*"
+decision = "deny"
+priority = 998

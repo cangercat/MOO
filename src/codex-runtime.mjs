@@ -5,6 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import { workerEnv } from "./workers.mjs";
 import {
   DEFAULT_MODEL_PRESETS, EFFORT_SCHEMA, SERVICE_TIER_SCHEMA, MAX_EVENTS_PER_JOB, MAX_LINE_BYTES, MAX_STORED_RESPONSE_CHARS,
   addJobEvent, canonicalServiceTierAlias, createJobStore, finishJobRecord, formatServiceTierLabel, isSameServiceTier,
@@ -65,7 +66,7 @@ async function prepareWorktree(job, { worktreesDir, onEvent, onPersist, isCancel
   if (job.sandbox === "read-only") return skip("已跳过独立 worktree（只读沙箱）");
   const top = await runGit(job.cwd, ["rev-parse", "--show-toplevel"]);
   if (cancelled()) return;
-  if (!top) return skip("已跳过独立 worktree（当前目录不是 Git 工作区）");
+  if (!top) throw new Error("无法创建独立 worktree。请检查 Git 仓库和权限，原目录未启动执行器。");
   if (typeof job.jobId !== "string" || !/^[a-zA-Z0-9_-]+$/.test(job.jobId)) throw new Error("Invalid job ID.");
 
   const originRepoRoot = path.resolve(top.trim());
@@ -875,6 +876,8 @@ class CodexAppServerClient {
     const spec = await this.resolveLaunchSpec();
     if (this.generation !== gen) throw new Error("连接在启动期间已被替换或停止");
     const child = spawn(spec.command, spec.args, {
+      // Descendant MOO servers must not start a recursive chain of paid jobs.
+      env: workerEnv("codex"),
       stdio: ["pipe", "pipe", "pipe"],
       detached: process.platform !== "win32",
       windowsHide: true,

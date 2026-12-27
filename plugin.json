@@ -1,13 +1,13 @@
 {
   "name": "moo",
   "displayName": "小牧 MOO",
-  "version": "0.1.0",
-  "description": "在 Antigravity 里跟进 Codex 任务、查看回复与代码差异，按会话管理黑板。",
+  "version": "0.2.0",
+  "description": "在 Antigravity 里派活给 Codex、Claude Code 和 Gemini CLI，按会话查看回复、差异和黑板。",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "打开小牧，查看这次对话的任务进度",
     "让 Codex 只读审查当前改动，把发现按影响排序",
-    "让 Codex 修复测试并说明如何验证"
+    "让 Claude 只读复核 Codex 的修改"
   ],
   "author": "cangercat",
   "homepage": "https://github.com/cangercat/MOO",

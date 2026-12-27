@@ -356,6 +356,11 @@ function sanitizeJob(raw) {
   }
   return {
     jobId: raw.jobId,
+    provider: raw.provider === undefined ? "codex" :
+      (["codex", "claude", "gemini"].includes(raw.provider) ? raw.provider : "unknown"),
+    requestedBy: typeof raw.requestedBy === "string" ? raw.requestedBy.slice(0, 50) : undefined,
+    sourceJobId: typeof raw.sourceJobId === "string" && /^cx_[a-f0-9]+$/.test(raw.sourceJobId) ? raw.sourceJobId : undefined,
+    observedModel: typeof raw.observedModel === "string" ? raw.observedModel.slice(0, 160) : undefined,
     sessionId: typeof raw.sessionId === "string" && raw.sessionId.trim() ? raw.sessionId : undefined,
     agentName: AGENT_NAME.safeParse(raw.agentName).data ?? defaultAgentName(raw.jobId),
     enableBoard: raw.enableBoard === true && typeof raw.sessionId === "string" && Boolean(raw.sessionId.trim()),
@@ -381,7 +386,8 @@ function sanitizeJob(raw) {
     status,
     whipCount: typeof raw.whipCount === "number" && raw.whipCount >= 0 ? raw.whipCount : 0,
     model: typeof raw.model === "string" ? raw.model : DEFAULT_SETTINGS.model,
-    reasoningEffort: typeof raw.reasoningEffort === "string" ? raw.reasoningEffort : DEFAULT_SETTINGS.reasoningEffort,
+    reasoningEffort: raw.provider && raw.provider !== "codex" ? "" :
+      (typeof raw.reasoningEffort === "string" ? raw.reasoningEffort : DEFAULT_SETTINGS.reasoningEffort),
     ...(normalizeServiceTier(raw.serviceTier) ? { serviceTier: normalizeServiceTier(raw.serviceTier) } : {}),
     ...(typeof raw.turnServiceTier === "string"
       ? { turnServiceTier: normalizeServiceTier(raw.turnServiceTier) }
@@ -583,6 +589,10 @@ function summarizeJob(j, includeProgress = true) {
     worktreePath: j.worktreePath,
     originRepoRoot: j.originRepoRoot,
     threadId: j.threadId,
+    provider: j.provider ?? "codex",
+    requestedBy: j.requestedBy,
+    sourceJobId: j.sourceJobId,
+    observedModel: j.observedModel,
     title: j.title,
     cwd: j.cwd,
     status: j.status,

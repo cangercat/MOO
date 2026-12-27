@@ -1,6 +1,6 @@
 {
   "name": "moo-antigravity",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -17,7 +17,8 @@
   "scripts": {
     "build:ui": "node scripts/build-ui.mjs",
     "test": "node --test",
-    "package": "npm run build:ui && node scripts/package.mjs"
+    "package": "npm run build:ui && node scripts/package.mjs",
+    "package:plugins": "npm run build:ui && node scripts/package-integrations.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^1.0.0",
@@ -29,6 +30,6 @@
     "esbuild": "^0.25.0",
     "marked": "^18.4.0"
   },
-  "description": "MOO · Multi-agent Operations Overseer for Antigravity and Codex",
+  "description": "MOO · Multi-agent Operations Overseer for Codex, Claude Code and Gemini CLI",
   "author": "cangercat"
 }

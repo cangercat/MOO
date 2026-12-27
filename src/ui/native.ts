@@ -6,9 +6,22 @@ type Bridge = {
 };
 const sdk=()=> (window as Window&{sidecar?:Bridge}).sidecar;
 const host=()=>sdk()?.conversationId?.trim()||"";
-export const nativePane=!!document.querySelector('meta[name="agy-host"]');
+export const viewer=document.querySelector<HTMLMetaElement>('meta[name="moo-viewer"]')?.content;
+export const nativePane=!!viewer||!!document.querySelector('meta[name="agy-host"]');
 type Result={structuredContent?:unknown;isError?:boolean;hostId?:string;error?:string};
 export function asNativePane(session:()=>string|null, onChange:(id:string|null)=>void){
+  if(viewer)return {
+    getHostCapabilities:()=>({}), getHostContext:()=>({}), connect:async()=>{},
+    async callServerTool({name,arguments:args}:{name:string;arguments:Record<string,unknown>}){
+      if(name!=="app_get_snapshot")throw new Error("只读面板");
+      const response=await fetch("./snapshot",{
+        method:"POST",headers:{"Content-Type":"application/json","X-MOO-View":"1"},
+        body:JSON.stringify(args),signal:AbortSignal.timeout(18000)
+      });
+      if(!response.ok)throw new Error("无法读取本机任务");
+      return response.json();
+    }
+  };
   let previous=host(),fallback="",started=false;
   function id(){return host()||fallback}
   function sync(){

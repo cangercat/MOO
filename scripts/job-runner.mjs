@@ -6,6 +6,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { CodexAppServerClient, prepareWorktree } from "../src/codex-runtime.mjs";
+import { HeadlessWorker } from "../src/cli-runtime.mjs";
+import { PROVIDERS } from "../src/workers.mjs";
 import { addJobEvent, createJobStore, finishJobRecord, loadJson, normalizeServiceTier, withFileLock } from "../src/job-store.mjs";
 import { normalizeRateLimitsPayload } from "../src/rate-limits.mjs";
 
@@ -14,7 +16,7 @@ const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const PROGRESS_FIELDS = [
   "events", "lastResponse", "diffStat", "diffText", "changedFiles", "threadId", "cwd",
   "worktreePath", "worktreeBase", "worktreePreparing", "originRepoRoot", "originGitCommonDir", "sandbox",
-  "serviceTier", "turnServiceTier", "resolvedServiceTier",
+  "serviceTier", "turnServiceTier", "resolvedServiceTier", "observedModel",
 ];
 const TRANSIENT_SIGNAL_ERRORS = new Set(["ENOENT", "EBUSY", "EPERM", "EACCES", "EINTR", "EAGAIN"]);
 const DEFAULT_ABORT_REASON = "任务已被中止";
@@ -350,7 +352,9 @@ async function run({ dataDir, jobId, whipCount, launchNonce }) {
     }
 
     const { version } = JSON.parse(readFileSync(path.join(PLUGIN_ROOT, "package.json"), "utf8"));
-    client = new CodexAppServerClient({
+    if (!PROVIDERS.includes(liveJob.provider)) throw new Error("Unsupported MOO worker");
+    const Worker = liveJob.provider === "codex" ? CodexAppServerClient : HeadlessWorker;
+    client = new Worker({
       version,
       pluginRoot: PLUGIN_ROOT,
       dataDir: store.DATA_DIR,
@@ -397,6 +401,11 @@ async function run({ dataDir, jobId, whipCount, launchNonce }) {
       const reason = liveJob.cancelReason;
       await finalize(liveJob, "aborted", reason, "abort", reason);
       return;
+    }
+    if (liveJob.provider !== "codex") {
+      const policy = store.enforceSandbox(liveJob.sandbox);
+      liveJob.sandbox = policy.sandbox;
+      if (policy.downgraded) addJobEvent(liveJob, "sandbox", "安全锁已降级为 " + policy.sandbox);
     }
     await client.runSingleTurn(liveJob, input.prompt, turnOptions);
   }

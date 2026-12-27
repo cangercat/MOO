@@ -4,7 +4,7 @@ import { DIFF_TRUNCATION_PREFIX, fileStatusClass, LIVE_DIFF_HEADER, renderDiff }
 import { nextDiffState } from "./diff-state.ts";
 import { escapeHtml } from "./html.ts";
 import { durationTag, jobRow, mountPanel, paintDurations } from "./pane.ts";
-import { asNativePane, nativePane } from "./native.ts";
+import { asNativePane, nativePane, viewer } from "./native.ts";
 import { setRichText } from "./markdown.ts";
 
 declare const __APP_VERSION__: string;
@@ -86,6 +86,10 @@ interface JobWorkspace {
 
 interface JobSummary {
   jobId: string;
+  provider?: string;
+  requestedBy?: string;
+  sourceJobId?: string;
+  observedModel?: string;
   sessionId?: string;
   agentName: string;
   worktreePath?: string;
@@ -212,7 +216,7 @@ const FALLBACK_SERVICE_TIERS: ModelServiceTier[] = [
 const ALLOWED_STATUS_CLASS = new Set<JobStatus>(["running", "completed", "failed", "aborted"]);
 const BOARD_TYPES = new Set<BoardMessageType>(["note", "contract", "question", "blocker", "handoff", "review"]);
 const UNBOUND_JOBS_NOTICE = "当前面板尚未绑定到具体会话。可在上方下拉框选择会话，或在对话中派发新任务后自动绑定。";
-const UNBOUND_BOARD_NOTICE = "可在上方下拉框选择会话，查看或留言到该会话的独立黑板。也可在对话中让代理派发任务或刷新监工来绑定。";
+const UNBOUND_BOARD_NOTICE = viewer ? "在左上角选择会话，查看这次协作的留言和置顶。" : "可在上方下拉框选择会话，查看或留言到该会话的独立黑板。也可在对话中让代理派发任务或刷新监工来绑定。";
 
 const APP_VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0";
 function followConversation(sid: string | null) {
@@ -266,7 +270,7 @@ let hostSessionChangeCount = 0;
 let requestedSessionId: string | null = null;
 let sessionDirectory: SessionSummary[] = [];
 let renderedSessionOptions = "";
-let viewScope: "session" | "all" = "session";
+let viewScope: "session" | "all" = viewer ? "all" : "session";
 let selectedJobId: string | null = null;
 let renderedJobId: string | null = null;
 let renderedJobWhipCount: number | null = null;
@@ -1063,7 +1067,7 @@ function renderSnapshot(snap: Snapshot) {
   syncDurationClock();
   panel.sync(currentSnapshot || snap);
   if (nativePane) {
-    const readOnly = !hostSessionId || hostSessionId !== boundSessionId;
+    const readOnly = Boolean(viewer) || !hostSessionId || hostSessionId !== boundSessionId;
     document.getElementById("app")!.classList.toggle("history-only", readOnly);
     if (readOnly) {
       el.btnAbortJob.disabled = el.btnDeleteJob.disabled = el.btnSendWhip.disabled = true;
@@ -1157,7 +1161,8 @@ function renderContent(snap: Snapshot) {
     renderedJobWhipCount = null;
     const historyCount = Number(snap.counts?.all) || 0;
     const showHistory = viewScope === "session" && historyCount > 0;
-    const emptyMsg = viewScope === "session" && !boundSessionId ? UNBOUND_JOBS_NOTICE
+    const emptyMsg = viewer && !historyCount ? "还没有任务。点「接入配置」，让助手连接小牧后再派活。"
+      : viewScope === "session" && !boundSessionId ? UNBOUND_JOBS_NOTICE
       : showHistory ? "这个会话还没有任务。"
       : "还没有任务。试着在对话里说「让 Codex 检查这次改动」。";
     const jump = showHistory ? `<button type="button" id="open-history" class="scope-btn">查看全部历史（${historyCount}）</button>` : "";
@@ -1170,14 +1175,28 @@ function renderContent(snap: Snapshot) {
     return;
   }
 
+  const labels: Record<string,string> = {
+    agy:"AGY", codex:"Codex", claude:"Claude", gemini:"Gemini", "claude-desktop":"Claude Desktop",
+    cursor:"Cursor", copilot:"Copilot", opencode:"OpenCode", windsurf:"Windsurf", vscode:"VS Code", zed:"Zed", cline:"Cline",
+  };
+  const clientLabel = (name:string) => Object.hasOwn(labels,name) ? labels[name] : name;
+  const route = (job:JobSummary) => {
+    const to = job.provider || "codex";
+    return job.requestedBy && job.requestedBy !== to
+      ? clientLabel(job.requestedBy) + " → " + clientLabel(to) : clientLabel(to);
+  };
   const jobsHtml = snap.jobs.map((j) => {
+    const codex = !j.provider || j.provider === "codex";
     const raw = j.resolvedServiceTier || (j.turnServiceTier !== undefined ? j.turnServiceTier : j.serviceTier);
     const tier = normalizeServiceTier(raw);
     const label = raw === undefined ? "未记录" : serviceTierLabel(tier, j.model);
     const hint = j.resolvedServiceTier ? "实际生效" : j.turnServiceTier !== undefined ? "本轮设置" : j.serviceTier ? "任务设置" : "历史记录没有此字段";
-    const speed = `<span class="badge speed" title="Service Tier · ${hint} · ${escapeHtml(label)}">Tier ${escapeHtml(label)}</span>`;
-    return jobRow(j, `<span class="badge board-role">${escapeHtml(j.agentName)}</span>
-      <span class="badge meta">${escapeHtml(j.model)} · ${escapeHtml(j.reasoningEffort)}</span>
+    const speed = codex ? `<span class="badge speed" title="Service Tier · ${hint} · ${escapeHtml(label)}">Tier ${escapeHtml(label)}</span>` : "";
+    const model = j.observedModel || (j.model === "default" ? "" : j.model);
+    const modelLabel = [model, codex && j.reasoningEffort].filter(Boolean).join(" · ");
+    return jobRow(j, `<span class="badge board-role">${escapeHtml(route(j))}</span>
+      <span class="badge meta">${escapeHtml(j.agentName)}</span>
+      ${modelLabel ? `<span class="badge meta">${escapeHtml(modelLabel)}</span>` : ""}
       ${speed}<span class="badge meta">${escapeHtml(j.sandbox)}</span>
       ${workspaceBadge(j.workspace)}
       ${j.whipCount > 0 ? `<span class="badge whip">第 ${j.whipCount} 鞭</span>` : ""}`);
@@ -1211,8 +1230,12 @@ function renderContent(snap: Snapshot) {
   const detailRawTier =
     detail.resolvedServiceTier || (detail.turnServiceTier !== undefined ? detail.turnServiceTier : detail.serviceTier);
   const detailTier = normalizeServiceTier(detailRawTier);
-  const detailTierPart = ` · Tier ${detailRawTier === undefined ? "未记录" : serviceTierLabel(detailTier, detail.model)}`;
-  const meta = `${detail.agentName} · ${statusLabel(detailStatus)}${detailTierPart} · `;
+  const detailTierPart = !detail.provider || detail.provider === "codex"
+    ? ` · Tier ${detailRawTier === undefined ? "未记录" : serviceTierLabel(detailTier, detail.model)}` : "";
+  const meta = `${route(detail)} · ${detail.agentName} · ${statusLabel(detailStatus)}${detailTierPart} · `;
+  const replyTab = document.getElementById("btn-tab-response")!;
+  const replyLabel = clientLabel(detail.provider || "codex") + " 回复";
+  if (replyTab.textContent !== replyLabel) replyTab.textContent = replyLabel;
   const header = escapeHtml(meta) + durationTag(detail);
   if (buttonMarkup.get(el.detailMeta) !== header) {
     el.detailMeta.innerHTML = header;
@@ -1339,7 +1362,7 @@ function renderTurnList(tab: "prompts" | "response", turns: JobResponse[]) {
   if (!turns.length) {
     const hint = document.createElement("p");
     hint.className = "empty";
-    hint.textContent = response ? "（Codex 尚未返回回复）" : "（该历史任务早于派活指令记录功能，暂无已保存的派活内容）";
+    hint.textContent = response ? "（暂时没有收到回复）" : "（该历史任务早于派活指令记录功能，暂无已保存的派活内容）";
     content.append(hint);
   }
   for (const turn of turns) {
@@ -2222,7 +2245,7 @@ el.btnSendWhip.addEventListener("click", async () => {
       content: [
         {
           type: "text",
-          text: `请调用 小牧 MOO的 codex_whip 工具对任务 ${targetId} 抽鞭子返工，具体要求：${note}`,
+          text: `请用小牧 MOO 的 moo_followup 续接原执行器，任务 ${targetId}，会话 ${boundSessionId || hostSessionId || "当前会话"}。\n${note}`,
         },
       ],
     })) as { isError?: boolean } | undefined;
@@ -2292,6 +2315,7 @@ function contextConversation(ctx: unknown) {
 async function init() {
   renderUpdate(null);
   await app.connect();
+  if (viewer) setupViewer(viewer);
   applyHostTheme(app.getHostContext());
   const conversation = contextConversation(app.getHostContext());
   if (conversation && !nativePane) followConversation(conversation);
@@ -2309,6 +2333,72 @@ async function init() {
   initialized = true;
   el.quotaStrip.disabled = false;
   await fetchSnapshot(false);
+}
+
+function setupViewer(client:string) {
+  const root = document.getElementById("app")!;
+  root.classList.add("local-viewer", "history-only");
+  document.title = "小牧 MOO · " + client;
+  const tabs = document.querySelector(".view-switcher")!;
+  const button = document.createElement("button");
+  button.id = "viewer-config";
+  button.textContent = "接入配置";
+  tabs.append(button);
+  const dialog = document.createElement("dialog");
+  dialog.id = "viewer-dialog";
+  dialog.innerHTML = `<h2 id="viewer-title">连接小牧</h2>
+    <label for="viewer-client">选择客户端</label><select id="viewer-client"></select>
+    <p id="viewer-destination"></p>
+    <textarea spellcheck="false" readonly aria-label="MCP 配置"></textarea>
+    <div class="row"><button type="button" id="copy-viewer">复制配置</button><button type="button" id="copy-instructions">复制给 AI</button><button type="button" id="close-viewer">关闭</button></div>
+    <p id="viewer-status" role="status"></p>`;
+  dialog.setAttribute("aria-labelledby", "viewer-title");
+  root.append(dialog);
+  const box = dialog.querySelector("textarea")!;
+  const copy = dialog.querySelector<HTMLButtonElement>("#copy-viewer")!;
+  const helper = dialog.querySelector<HTMLButtonElement>("#copy-instructions")!;
+  const target = dialog.querySelector<HTMLSelectElement>("#viewer-client")!;
+  const destination = dialog.querySelector("#viewer-destination")!;
+  const status = dialog.querySelector("#viewer-status")!;
+  type Snippet = { id:string; label:string; profile:string; target:string; text:string };
+  let entries:Snippet[]=[];
+  let last = client;
+  function selectTarget() {
+    const item = entries.find(c=>c.id===target.value)!;
+    last = item.id;
+    box.value = item.text;
+    destination.textContent = "合并到 "+item.target+"。使用「"+item.profile+"」的客户端共享本机任务和黑板。";
+    status.textContent = "配置包含本机路径，请勿公开。";
+  }
+  target.onchange = selectTarget;
+  dialog.querySelector<HTMLButtonElement>("#close-viewer")!.onclick = () => dialog.close();
+  button.onclick = async () => {
+    dialog.showModal();
+    helper.disabled = copy.disabled = target.disabled = true;
+    box.value = "正在读取…";
+    try {
+      const response = await fetch("./snippet",{headers:{"X-MOO-View":"1"}});
+      if (!response.ok) throw Error();
+      entries = await response.json();
+      target.replaceChildren(...entries.map(item=>new Option(item.label,item.id)));
+      target.value = last;selectTarget();
+      helper.disabled = copy.disabled = target.disabled = false;
+    } catch {box.value = "请检查本机服务是否仍在运行。"}
+  };
+  async function put(text:string) {
+    try {await navigator.clipboard.writeText(text); status.textContent = "已复制。";}
+    catch {box.value=text;box.focus();box.select();status.textContent="请手动复制选中的文字。"}
+  }
+  copy.onclick = () => {selectTarget();void put(box.value)};
+  helper.onclick = () => {
+    const entry = entries.find(c=>c.id===target.value)!;
+    void put([
+      "请在这台电脑上为 "+entry.label+" 接入小牧 MOO。只处理 MCP 连接，不要启动模型任务或读取会话历史。",
+      "核对本机安装路径后，备份并把下面的 moo 条目合并到 "+entry.target+"，保留其他设置。已有同名不同配置时先指出冲突。若无法访问本机，请告诉我手动合并的位置。",
+      "让客户端重新加载后，通过 moo_session 验证连接，用 moo_workers 检查三个执行器的安装状态。无需启动模型。只在当前对话内复用返回的 session_id。",
+      entry.text
+    ].join("\n"));
+  };
 }
 
 const panel = mountPanel({

@@ -1,6 +1,6 @@
 import { escapeHtml as esc } from "./html.ts";
 
-type Task = { jobId: string; sessionId?: string; agentName: string; status: string; title: string; model: string; updatedAt?: string; startedAt: string; finishedAt?: string; workspace?: {label?: string} };
+type Task = { jobId: string; sessionId?: string; agentName: string; provider?:string; requestedBy?:string; observedModel?:string; status: string; title: string; model: string; updatedAt?: string; startedAt: string; finishedAt?: string; workspace?: {label?: string} };
 type Session = { sessionId: string; label: string; jobCount: number; messageCount: number; updatedAt?: string };
 type Message = { id: string; from: string; to: string; body: string; ts: string; type: string };
 type State = {jobs: Task[]; sessions: Session[]; board?: {sessionId:string; messages:Message[]; pins: {title:string;content:string}[]}|null; selectedJob?: Task|null};
@@ -173,7 +173,7 @@ export function mountPanel(h:Hooks){
   }
   function updateTitle(){
     const sid=h.session(), host=h.host(),s=snap?.sessions.find(x=>x.sessionId===sid);
-    const label=s?.label||(!sid?"选择会话":sid===host?"当前对话":"会话 "+sid.slice(0,8));
+    const label=s?.label||(!sid?(app.classList.contains("local-viewer")?"小牧 MOO · 全部会话":"选择会话"):sid===host?"当前对话":"会话 "+sid.slice(0,8));
     $("session-title").textContent=label;$("pick-session").title=label+" · 切换会话";
     $("go-current").hidden=!host||host===sid;
     if(snap){
@@ -187,7 +187,7 @@ export function mountPanel(h:Hooks){
     const query=control("pick-find").value,host=h.host();
     const rows=[...(snap?.sessions||[])];
     if(host&&!rows.some(r=>r.sessionId===host))rows.unshift({sessionId:host,label:"当前对话",jobCount:0,messageCount:0});
-    const hits=new Set((snap?.jobs||[]).filter(j=>match(query,j.title,j.agentName,query.startsWith("cx_")?j.jobId:"",j.workspace?.label)).map(j=>j.sessionId));
+    const hits=new Set((snap?.jobs||[]).filter(j=>match(query,j.title,j.agentName,j.provider,j.requestedBy,j.observedModel||j.model,query.startsWith("cx_")?j.jobId:"",j.workspace?.label)).map(j=>j.sessionId));
     rows.sort((a,b)=>Number(b.sessionId===host)-Number(a.sessionId===host));
     const html=rows.filter(s=>match(query,s.label,query.length>=8&&!query.includes(" ")?s.sessionId:"")||hits.has(s.sessionId)).map(s=>
       `<button class="option" data-sid="${esc(s.sessionId)}" aria-pressed="${s.sessionId===h.session()}"><b>${esc(s.label||s.sessionId.slice(0,10))}</b>
@@ -265,7 +265,7 @@ export function mountPanel(h:Hooks){
     }
     const frag=document.createDocumentFragment();let n=0;const top=jobs.scrollTop,focus=(document.activeElement as HTMLElement)?.dataset.jobId;
     for(const [key,g] of [...groups].sort(([a],[b])=>Number(b==="running")-Number(a==="running"))){
-      const matches=new Set(g.jobs.filter(j=>(!st||j.status===st)&&match(query,j.title,j.agentName,query.startsWith("cx_")?j.jobId:"",j.workspace?.label,j.model,g.label)));
+      const matches=new Set(g.jobs.filter(j=>(!st||j.status===st)&&match(query,j.title,j.agentName,j.provider,j.requestedBy,j.observedModel||j.model,query.startsWith("cx_")?j.jobId:"",j.workspace?.label,g.label)));
       const groupId=String(h.session())+"|"+String(all)+"|"+key+"|"+query+"|"+st;
       const folded=collapsed.has(groupId);
       const btn=document.createElement("button");btn.type="button";btn.className="section-label";btn.dataset.group=key;btn.hidden=!matches.size;
@@ -369,10 +369,10 @@ export function mountPanel(h:Hooks){
       if(data.selectedJob?.jobId===opened)app.classList.remove("loading-task");
       else if(!data.jobs.some(j=>j.jobId===opened))route("jobs");
     }
-    if(!initialized){initialized=true;if(!h.session()&&!data.jobs.length) $("pick-session").click()}
+    if(!initialized){initialized=true;if(!h.session()&&!data.jobs.length&&!app.classList.contains("local-viewer")) $("pick-session").click()}
   }
   document.addEventListener("keydown",ev=>{
-    if(ev.isComposing)return;
+    if(ev.isComposing||document.querySelector("#viewer-dialog[open]"))return;
     if(ev.key==="Escape"){
       if(!$("picker").hidden){$("close-picker").click();return}
       if(!menu.hidden){$("options-btn").click();return}

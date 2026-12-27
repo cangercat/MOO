@@ -4,12 +4,12 @@
 <h1 align="center">小牧 MOO</h1>
 <p align="center"><strong>小牧盯着，你去忙。</strong><br>Multi-agent Operations Overseer</p>
 <p align="center">
-  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="https://github.com/cangercat/MOO/releases/latest/download/MOO.zip"><strong>下载最新版（ZIP）</strong></a> · <a href="#安装">安装说明</a> · <a href="https://github.com/cangercat/MOO/issues">反馈</a>
+  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="https://github.com/cangercat/MOO/releases/latest/download/MOO.zip"><strong>下载 v0.2.0 正式版（ZIP）</strong></a> · <a href="#选择接入方式">安装说明</a> · <a href="https://github.com/cangercat/MOO/issues">反馈</a>
 </p>
 
-在 Google Antigravity（AGY）里同时跑几个 Codex 任务，回到对话时，先看哪一个？小牧把进行中的任务排在前面。点开一条，运行中看实时事件，完成后直接读回复。返回时，搜索条件和列表位置还在。
+在 Codex 里让 Claude 复核代码，回到 Claude 里让 Codex 修复，再交给 Gemini 检查。小牧把每个任务的发起方、执行器、进度、回复和 Git 差异放在同一个看板里。点开一条任务读完回复，返回时搜索条件和列表位置还在。
 
-**42 秒演示 · v0.2.0 预览版** · [中文字幕](docs/media/MOO-zh.srt)
+**42 秒演示**（录制于 v0.2.0 预览阶段） · [中文字幕](docs/media/MOO-zh.srt)
 
 连点两次，怎么下了两单？用一笔模拟订单，看 Codex 修复重复提交、Claude Code 复核、Gemini CLI 验证。0:21 可以看到具体改了哪几行。
 
@@ -22,14 +22,38 @@ https://github.com/user-attachments/assets/8f1ca13c-c8c7-457f-9b3a-48b04b58fd0d
 </p>
 <p align="center"><sub>会话 · 任务详情 · 黑板　｜　截图使用演示数据，面板颜色跟随 AGY 主题。</sub></p>
 
-## 第一次使用
+## 选择接入方式
+
+[**下载 MOO.zip**](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) · [SHA-256 校验文件](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip.sha256) · [版本说明](https://github.com/cangercat/MOO/releases/latest)
+
+v0.2.0 正式版把各客户端插件和本机看板放在同一个安装包里。准备 Node.js 20+ 和 Git，把安装包完整解压到固定位置，打开根目录的 `START-HERE.md`。为每个客户端选择一种接入方式。
+
+| 使用的客户端 | 接入步骤 |
+| --- | --- |
+| Codex、Claude Code、Gemini CLI、GitHub Copilot CLI | 在解压根目录运行[对应的插件安装命令](WORKERS.md)，重启客户端。 |
+| Google Antigravity（AGY） | 将完整的 `moo` 子目录复制到 AGY 的插件目录，详见[安装说明](#安装)。 |
+| Claude Desktop、Cursor、Windsurf、Cline、VS Code、Zed、OpenCode 等 | 打开看板的「接入配置」，选择客户端，用「复制配置」合并 `moo` 条目，或用「复制给 AI」请本机助手处理。详见[各客户端配置](CONNECT.md)。 |
+
+**打开本机看板**　Windows 双击 `moo/Start MOO.cmd`，macOS 打开 `moo/Start MOO.command`。Linux 或其他系统也可在解压根目录运行 `node moo/scripts/connect.mjs codex --profile local --view`。看板只读，显示任务、计时、回复、Git Diff、指令和黑板。请在客户端对话中派活或返工。要停止看板服务，在终端按 Ctrl+C。
+
+四个插件和启动器默认共享本机 `local` 配置。只在互相信任的客户端之间共享，不要公开看板地址和配置中的本机路径。AGY 的侧栏和数据目录独立。
+
+## 试一次跨执行器协作
+
+在客户端请助手先调用 `moo_session` 和 `moo_workers` 检查会话和本机程序。后台执行器有 **Codex、Claude Code 和 Gemini CLI** 三个。Copilot CLI 可以发起任务。只需安装并登录要用的执行器，检测到程序不代表登录成功。
+
+> 用小牧让 Claude 只读复核当前项目里下单按钮的改动。把检查结果交给 Codex 修复，再让 Gemini 只读检查修复后的文件。不要提交。
+
+每次只启动指定的执行器，可能消耗对应账号的额度。需要传递上一条回复时请明确授权。交接不会复制文件，复核时请指定包含改动的目录。
+
+## 第一次使用 AGY
 
 安装后，在 AGY 的「插件」里打开 **小牧 MOO · 会话**。在有 Git 仓库的工作区试一句只读任务。
 
 > 让 Codex 只读检查当前改动，列出最有可能影响用户的三个问题。给出文件位置和验证方法，不要修改文件。
 
-1. **看进度**　打开「会话」，按任务名或成员搜索。右侧状态下方的耗时每秒更新，任务结束后保留最终用时。左侧标签显示模型、推理强度、Service Tier 和权限。
-2. **核对结果**　点开任务，在「实时事件」「Codex 回复」「Git Diff」「派活指令」之间切换。需要补测时，点「发回对话」写下具体要求。
+1. **看进度**　打开「会话」，按任务名或成员搜索。右侧状态下方的耗时每秒更新，任务结束后保留最终用时。标签显示发起方、执行器、可用的模型信息和权限。Codex 任务还显示推理强度和 Service Tier。
+2. **核对结果**　点开任务，切换查看「实时事件」、执行器回复、「Git Diff」和「派活指令」。需要补测时，点「发回对话」写下具体要求。
 3. **找回旧任务**　点左上角会话名，或按 `Ctrl / ⌘ + K`。新对话里可以直接点「查看全部历史」。已有任务时，从搜索框旁的筛选按钮切换到「全部历史」。
 4. **交接工作**　用「黑板」置顶约定、发消息和记录阻塞。不同对话各有一块黑板。浏览其他对话的任务时，先切回对应的 AGY 对话再返工。
 
@@ -37,11 +61,9 @@ https://github.com/user-attachments/assets/8f1ca13c-c8c7-457f-9b3a-48b04b58fd0d
 
 ## 安装
 
-[**直接下载 MOO.zip**](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) · [版本说明](https://github.com/cangercat/MOO/releases/latest) · [SHA-256 校验文件](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip.sha256)
+Windows、macOS 和 Linux 共用一个 [MOO.zip](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip)。包内已包含侧栏和运行依赖。以下步骤适用于 Google Antigravity（AGY）。
 
-Windows、macOS 和 Linux 共用一个安装包。无需登录 GitHub。包内已包含侧栏和运行依赖，解压后即可安装。
-
-准备好 Google Antigravity、Git、Node.js 20 或更高版本，以及已登录、支持 `codex app-server` 的 Codex CLI 或 Desktop。构建环境使用 Node.js 22。若 AGY 找不到 Codex，可在启动 AGY 的环境里将 `CODEX_BINARY_PATH` 设为可执行文件的绝对路径。
+Codex 的模型目录、额度和线程功能依赖支持 `codex app-server` 的 CLI 或 Desktop。若 AGY 找不到 Codex，可在启动 AGY 的环境里将 `CODEX_BINARY_PATH` 设为可执行文件的绝对路径。
 
 在 Windows 上，小牧会先查找当前用户注册的 Codex 商店安装。通常无需将带版本号的 `WindowsApps` 路径加入 `PATH`。若偶尔查询超时，可以立即重试。若手动指定了路径，更新 Codex 后请确认它仍指向 `app\resources\codex.exe`，然后重启 AGY。
 
@@ -81,15 +103,15 @@ AGY 按插件的**安装目录名**区分本地数据。全新安装到 `moo` �
 
 侧栏空白时，先确认 `dist/monitor.html` 存在。若重载后提示「连接断开」，关闭旧侧栏页再从插件列表打开。历史为空时先核对目录名，不要清空黑板。
 
-## 模型与会话
+## AGY 侧栏中的模型与会话
 
-- **模型设置**　默认沿用保存的模型、推理强度和服务档位。明确要求按任务选择时，随附的 [Skill](skills/codex-overseer/SKILL.md) 会指导 AGY 在已知可用的模型中选择，并根据验证结果安排返工。不会自行开启加速档位。
+- **Codex 模型设置**　Codex 默认沿用保存的模型、推理强度和服务档位。Claude Code 和 Gemini CLI 使用各自的默认模型，也可在派活时指定 `model`。明确要求按任务选择时，随附的 [Skill](skills/codex-overseer/SKILL.md) 会指导 AGY 在已知可用的模型中选择，并根据验证结果安排返工。不会自行开启加速档位。
 - **本地 Codex 会话**　「全部历史」列出插件保存的任务。查找其他 Codex 线程时，可明确要求 AGY 用 `codex_list_threads` 查找、用 `codex_read_thread` 分页读取。确认目标后可用 `codex_dispatch` 的 `thread_id` 继续。若其他客户端正在写入该线程，请先在原客户端结束操作。
-- **权限与隐私**　只读审查可明确指定 `read-only`。写入任务受侧栏沙箱上限约束。任务、黑板和设置保存在本机。交给 AGY 或 Codex 的内容会进入相应服务的处理流程，请勿在提示词或共享黑板中放入密钥。可设置 `CODEX_OVERSEER_DISABLE_UPDATE_CHECK=1` 关闭 GitHub 版本检查。
+- **权限与隐私**　`moo_dispatch` 默认只读。需要改文件时明确请求 `workspace-write`，权限受当前配置的上限约束。Claude 和 Gemini 通过 CLI 工具权限限制读写，不提供通用 Shell 或系统级隔离。只在可信项目中使用。任务、黑板和设置保存在本机，客户端和执行器可能将项目内容发送给相应服务。请勿在提示词或共享黑板中放入密钥。可设置 `CODEX_OVERSEER_DISABLE_UPDATE_CHECK=1` 关闭 GitHub 版本检查。
 
 ## 开发与验证
 
-在源码目录安装依赖后，运行 `npm test` 执行回归测试，运行 `npm run package` 生成可安装的 `artifacts/build-*/moo/`。GitHub Actions 在 Windows、Linux 和两种 Mac 架构上检查构建与测试。原生侧栏的交互还需要 AGY 宿主验证。
+在源码目录安装依赖后，运行 `npm test` 执行回归测试，运行 `npm run package` 构建 AGY 插件和本机看板，运行 `npm run package:plugins` 构建四个客户端插件。GitHub Actions 在 Windows、Linux 和两种 Mac 架构上检查构建与测试。跨执行器测试使用模拟程序和本地模拟 API，没有调用真实付费模型。原生界面仍需在各客户端中验证，详见[验收范围](CONNECT.md)。
 
 ## 来源与许可
 

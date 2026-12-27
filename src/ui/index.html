@@ -1237,6 +1237,22 @@
     #app.history-only :is(#board-composer,#whip-box,[data-pin-key],#btn-abort-job,#btn-cleanup-worktree,#btn-delete-job,#btn-refresh-diff){display:none!important}
     #app.history-only #feed-wrap:after,#app.history-only #detail-card .action-bar:before{content:"历史会话只读 · 请在对应对话中操作";font-size:12px;color:var(--ink-2);padding:8px var(--pad)}
     #open-history { display: block; margin: 12px auto 0; text-decoration: underline; text-underline-offset: 3px; }
+    #app.local-viewer {margin:0 auto;border-inline:1px solid var(--hair)}
+    #app.local-viewer :is(#view-settings,#preferences,#btn-clear-history,#clear-history-hint,#detail-markdown,#btn-refresh-diff){display:none!important}
+    #app.local-viewer .view-switcher #viewer-config {margin-left:auto}
+    #app.local-viewer #feed-wrap:after,#app.local-viewer #detail-card .action-bar:before {content:"本机只读 · 请在对话中操作"}
+    #viewer-dialog {color:var(--ink-1);background:var(--surface);padding:22px;border:1px solid var(--hair);border-radius:14px;width:min(490px,92vw);box-shadow:0 16px 48px #0002}
+    #viewer-dialog::backdrop {background:#17233c66}
+    #viewer-dialog h2 {margin:0;font-size:17px}
+    #viewer-dialog label {display:block;margin:16px 0 5px;font-size:13px}
+    #app #viewer-dialog select {width:100%;min-height:36px;font-size:14px}
+    #viewer-dialog .row {flex-wrap:wrap}
+    #viewer-dialog #viewer-status {font-size:12px;margin-bottom:0}
+    #viewer-dialog p {font-size:14px;line-height:1.6;color:var(--ink-2);margin:9px 0}
+    #app #viewer-dialog textarea {width:100%;height:min(32vh,230px);min-height:90px;font:13px/1.6 var(--mono);resize:vertical;overflow:auto;margin:4px 0 13px}
+    #app #viewer-dialog button {min-height:34px;padding:6px 12px;border-radius:7px;background:var(--surface-subtle)}
+    #app #viewer-dialog #copy-viewer {background:var(--ink-1);color:var(--canvas)}
+    #app #viewer-dialog button:hover {filter:brightness(.9)}
   </style>
 </head>
 <body>
@@ -1283,7 +1299,7 @@
           <svg class="section-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M2.5 1 8.5 5 2.5 9Z" fill="currentColor"/>
           </svg>
-          模型与思考强度
+          Codex 模型与思考强度
         </span>
         <span class="section-meta" id="settings-summary">gpt-6.2-sol · high</span>
       </button>
@@ -1401,7 +1417,7 @@
         </div>
 
         <div id="whip-box" style="display:none; flex-direction:column; gap:8px;">
-          <textarea id="whip-note" placeholder="输入验收意见或整改要求，发回对话让我抽 Codex 鞭子返工..."></textarea>
+          <textarea id="whip-note" placeholder="输入修改意见，发回对话让原执行器继续处理…"></textarea>
           <div class="action-row">
             <span class="toast" id="whip-toast" role="status" aria-live="polite"></span>
             <button type="button" class="primary" id="btn-send-whip">发回对话抽鞭子</button>

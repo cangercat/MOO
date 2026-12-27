@@ -4,12 +4,12 @@
 <h1 align="center">MOO · 小牧</h1>
 <p align="center"><strong>Let MOO watch the herd.</strong><br>Multi-agent Operations Overseer</p>
 <p align="center">
-  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/cangercat/MOO/releases/latest/download/MOO.zip"><strong>Download latest (ZIP)</strong></a> · <a href="#install">Install</a> · <a href="https://github.com/cangercat/MOO/issues">Report an issue</a>
+  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/cangercat/MOO/releases/latest/download/MOO.zip"><strong>Download v0.2.0 (ZIP)</strong></a> · <a href="#choose-how-to-connect">Install</a> · <a href="https://github.com/cangercat/MOO/issues">Report an issue</a>
 </p>
 
-MOO is a sidebar for managing Codex tasks in Google Antigravity (AGY). Running tasks appear first. Open a task to follow live events or read the completed reply. When you go back, the list remembers your search and scroll position.
+Ask Claude to review a change from Codex, send the findings back to Codex for a fix, and let Gemini check the result. MOO shows the requester, worker, progress, replies and Git diff in one place. Running tasks appear first. Return from a reply without losing your search or scroll position.
 
-**42-second demo · v0.2.0 preview** · [English captions](docs/media/MOO-en.srt)
+**42-second demo** (recorded during the v0.2.0 preview) · [English captions](docs/media/MOO-en.srt)
 
 Two clicks, two orders. Follow a sample checkout bug as Codex fixes it, Claude Code reviews the change and Gemini CLI checks the result. Jump to 0:21 for the Git diff.
 
@@ -22,14 +22,38 @@ https://github.com/user-attachments/assets/98d3c85a-2059-4130-8d7f-6ca8cb9a353a
 </p>
 <p align="center"><sub>Sessions · Task details · Board　｜　Sample data. The panel follows AGY’s theme. Its controls are currently in Chinese.</sub></p>
 
-## Try a first task
+## Choose how to connect
+
+[**Download MOO.zip**](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) · [SHA-256 checksum](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip.sha256) · [Release notes](https://github.com/cangercat/MOO/releases/latest)
+
+The v0.2.0 release includes the client plugins and a local viewer in one ZIP. Install Node.js 20+ and Git, extract the entire archive to a permanent location and open `START-HERE.md` at its root. Choose one method per client.
+
+| Client | Steps |
+| --- | --- |
+| Codex, Claude Code, Gemini CLI, GitHub Copilot CLI | Run the [plugin commands for your client](WORKERS.md#安装正式版) from the extracted root, then restart the client. |
+| Google Antigravity (AGY) | Copy the entire `moo` subfolder into AGY’s plugins directory. See [Install](#install). |
+| Claude Desktop, Cursor, Windsurf, Cline, VS Code, Zed, OpenCode and others | In the viewer, open **接入配置** (Connect) and choose your client. Use **复制配置** to merge the `moo` entry yourself or **复制给 AI** to ask a local assistant. See [client configuration](CONNECT.md). |
+
+**Open the local viewer.** Run `moo/Start MOO.cmd` on Windows or `moo/Start MOO.command` on macOS. On Linux or any supported system, run `node moo/scripts/connect.mjs codex --profile local --view` from the extracted root. The viewer shows tasks, timers, replies, Git diffs, prompts and boards. It is read-only. Request work in your client’s chat. Press Ctrl+C in the terminal to stop the viewer.
+
+The four plugins and launchers share the `local` profile by default. Share only between trusted clients and keep the viewer address and generated paths private. AGY uses its own sidebar and data store.
+
+## Try a handoff
+
+Ask your client to call `moo_session` and `moo_workers` first. The three background workers are **Codex, Claude Code and Gemini CLI**. Copilot CLI can request work. Install and sign in to the workers you want. Discovery checks for an executable only.
+
+> Use MOO to ask Claude for a read-only review of the checkout button in this project. Pass the findings to Codex for a fix, then have Gemini review the changed files. Do not commit.
+
+Each job uses the selected worker’s account and may consume quota. Explicitly authorize any transfer of a previous reply. A handoff does not copy files, so point reviewers to the directory containing the edits.
+
+## Try a first task in AGY
 
 Open **小牧 MOO · 会话** in AGY’s Plugins menu. In a workspace with a Git repository, try a read-only review.
 
 > Ask Codex to review my current changes. Identify the three issues most likely to affect users, include file locations and explain how to verify each one. Do not edit files.
 
-1. **Check progress.** In **会话** (Sessions), search by task or worker. Elapsed time appears below the status on the right. It updates every second and stops when the task ends. The tags on the left show the model, reasoning effort, service tier and sandbox.
-2. **Review a result.** Open a task to switch between events, the Codex reply, Git Diff and the original instructions. Select **发回对话** to send a follow-up to the conversation.
+1. **Check progress.** In **会话** (Sessions), search by task or worker. Elapsed time appears below the status on the right. It updates every second and stops when the task ends. Tags show the requester, worker, available model information and permissions. Codex jobs also show reasoning effort and service tier.
+2. **Review a result.** Open a task to switch between events, the worker’s reply, Git Diff and the original instructions. Select **发回对话** to send a follow-up to the conversation.
 3. **Find earlier tasks.** Click the conversation name at the top left or press `Ctrl / ⌘ + K`. In an empty conversation, select **查看全部历史** (View all history). Otherwise, open the filter next to search and choose **全部历史**.
 4. **Hand work over.** Use **黑板** (Board) to pin decisions, leave messages and flag blockers. Each conversation has its own board. Switch back to the corresponding AGY conversation before sending follow-ups on a historical task.
 
@@ -37,11 +61,9 @@ Press `/` to search the list or board. `Esc` closes the open control first, then
 
 ## Install
 
-[**Download MOO.zip**](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) · [Release notes](https://github.com/cangercat/MOO/releases/latest) · [SHA-256 checksum](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip.sha256)
+The same [MOO.zip](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) works on Windows, macOS and Linux. It includes the built sidebar and runtime dependencies. The following steps apply to Google Antigravity (AGY).
 
-Windows, macOS and Linux use the same ZIP. You can download it without signing in to GitHub. The archive includes the built sidebar and its runtime dependencies.
-
-You need Google Antigravity, Git, Node.js 20 or later and a signed-in Codex CLI or Desktop installation that supports `codex app-server`. The build uses Node.js 22. If AGY cannot find Codex, set `CODEX_BINARY_PATH` to the absolute path of the executable in the environment that launches AGY.
+Codex-specific model, quota and thread features require a Codex CLI or Desktop installation with `codex app-server` support. If AGY cannot find Codex, set `CODEX_BINARY_PATH` to its absolute path in the environment that launches AGY.
 
 On Windows, MOO looks up the current user’s registered Codex Store installation. You can usually leave versioned `WindowsApps` folders out of `PATH`. If a lookup times out, you can retry immediately. If you manually set a path for the Store installation, check that it still points to `app\resources\codex.exe` after an update and restart AGY.
 
@@ -81,15 +103,15 @@ AGY uses the **installation folder name** to locate plugin data. A fresh `moo` i
 
 If the sidebar is blank, check for `dist/monitor.html`. If it reports **连接断开** (Disconnected) after a reload, close the stale panel and reopen it from Plugins. If history is empty, check the installation folder name before changing any data.
 
-## Models and conversations
+## Models and conversations in the AGY sidebar
 
-- **Model settings.** MOO uses your saved model, effort and service tier by default. If you ask AGY to choose a model for the task, the bundled [skill](skills/codex-overseer/SKILL.md) guides selection among known available models and uses verification results to plan follow-ups. It leaves accelerated tiers off unless you request them or have configured them.
+- **Codex model settings.** Codex uses your saved model, effort and service tier by default. Claude Code and Gemini CLI use their own defaults unless you specify a `model` for the job. If you ask AGY to choose a model for the task, the bundled [skill](skills/codex-overseer/SKILL.md) guides selection among known available models and uses verification results to plan follow-ups. It leaves accelerated tiers off unless you request them or have configured them.
 - **Local Codex threads.** All history lists tasks saved by this plugin. To find other Codex sessions, ask AGY to list them with `codex_list_threads` and read a page with `codex_read_thread`. Once you have identified the thread, `codex_dispatch` accepts its `thread_id` to continue work. Finish any active write in another client first.
-- **Access and privacy.** Request `read-only` for a review. Write access is limited by the sandbox selected in the panel. MOO stores tasks, boards and settings locally. Content sent to AGY or Codex is processed by the corresponding service. Keep secrets out of prompts and shared boards. Set `CODEX_OVERSEER_DISABLE_UPDATE_CHECK=1` to disable GitHub update checks.
+- **Access and privacy.** `moo_dispatch` defaults to `read-only`. Request `workspace-write` for edits, subject to the active profile’s permission limit. Claude and Gemini restrict tools through their CLIs, without a general shell or OS isolation. Use trusted projects only. MOO stores tasks, boards and settings locally. Clients and workers may send project content to their services. Keep secrets out of prompts and shared boards. Set `CODEX_OVERSEER_DISABLE_UPDATE_CHECK=1` to disable GitHub update checks.
 
 ## Development and verification
 
-After installing dependencies, run `npm test` for the regression suite. Run `npm run package` to produce an installable folder at `artifacts/build-*/moo/`. GitHub Actions builds and tests the project on Windows, Linux and both Mac architectures. Native sidebar interactions also require verification in AGY.
+After installing dependencies, run `npm test` for the regression suite. Run `npm run package` to build the AGY plugin and local viewer, and `npm run package:plugins` for the four client plugins. GitHub Actions checks builds and tests on Windows, Linux and both Mac architectures. Cross-worker tests used simulated workers and a local API fixture. They did not call paid models. Native UI behavior still needs verification in each client. See [verification notes](CONNECT.md).
 
 ## Credits and license
 

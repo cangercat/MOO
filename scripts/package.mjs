@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +23,10 @@ const stage = mkdtempSync(join(out, "build-"));
 const dest = join(stage, "moo");
 const files = [
   "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "README.en.md",
+  "CONNECT.md", "src/hosts.mjs", "src/viewer.mjs", "scripts/connect.mjs", "Start MOO.cmd", "Start MOO.command",
+  "WORKERS.md", "src/workers.mjs", "src/cli-runtime.mjs", "src/gemini-policy.toml", "skills/moo/SKILL.md",
+  "scripts/package-integrations.mjs", "scripts/archive.py",
+  "docs/media/MOO-zh.srt", "docs/media/MOO-en.srt",
   "plugin.json", "mcp_config.json", "package.json", "package-lock.json",
   "assets/logo.svg", "assets/sessions.png", "assets/board.png", "assets/reply.png",
   "dist/monitor.html", "scripts/job-runner.mjs", "scripts/board-mcp.mjs", "scripts/wait-job.mjs",
@@ -39,6 +43,7 @@ for (const file of files) {
   const target = join(dest, file);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(join(root, file), target);
+  if (file.endsWith(".command")) chmodSync(target, 0o755);
 }
 
 const packages = Object.entries(lock.packages).filter(([name, entry]) => name && !entry.dev);
