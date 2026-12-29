@@ -4,10 +4,18 @@
 <h1 align="center">MOO · 小牧</h1>
 <p align="center"><strong>Let MOO watch the herd.</strong><br>Multi-agent Operations Overseer</p>
 <p align="center">
-  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/cangercat/MOO/releases/latest/download/MOO.zip"><strong>Download v0.2.0 (ZIP)</strong></a> · <a href="#choose-how-to-connect">Install</a> · <a href="https://github.com/cangercat/MOO/issues">Report an issue</a>
+  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/cangercat/MOO/releases/latest/download/MOO.zip"><strong>Download v0.3.0 (ZIP)</strong></a> · <a href="#choose-how-to-connect">Install</a> · <a href="https://github.com/cangercat/MOO/issues">Report an issue</a>
 </p>
 
 Ask Claude to review a change from Codex, send the findings back to Codex for a fix, and let Gemini check the result. MOO shows the requester, worker, progress, replies and Git diff in one place. Running tasks appear first. Return from a reply without losing your search or scroll position.
+
+## Install with an AI assistant
+
+If you have several clients, replace “this client” with the one you want.
+
+```text
+Download MOO.zip from https://github.com/cangercat/MOO/releases/latest and verify it against MOO.zip.sha256 from that release, extract the entire archive, follow START-HERE.md for this client, preserve existing settings and check the connection without dispatching a job.
+```
 
 **42-second demo** (recorded during the v0.2.0 preview) · [English captions](docs/media/MOO-en.srt)
 
@@ -26,21 +34,32 @@ https://github.com/user-attachments/assets/98d3c85a-2059-4130-8d7f-6ca8cb9a353a
 
 [**Download MOO.zip**](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) · [SHA-256 checksum](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip.sha256) · [Release notes](https://github.com/cangercat/MOO/releases/latest)
 
-The v0.2.0 release includes the client plugins and a local viewer in one ZIP. Install Node.js 20+ and Git, extract the entire archive to a permanent location and open `START-HERE.md` at its root. Choose one method per client.
+The v0.3.0 release includes the client plugins and a local viewer in one ZIP. Install Node.js 20+ and Git, extract the entire archive to a permanent location and open `START-HERE.md` at its root. Choose one method per client.
 
 | Client | Steps |
 | --- | --- |
 | Codex, Claude Code, Gemini CLI, GitHub Copilot CLI | Run the [plugin commands for your client](WORKERS.md#安装正式版) from the extracted root, then restart the client. |
+| DeepSeek Harness (DSH) | [Paste this instruction](#deepseek-harness) into DSH. Skip the plugin if DSH will only receive jobs. |
 | Google Antigravity (AGY) | Copy the entire `moo` subfolder into AGY’s plugins directory. See [Install](#install). |
 | Claude Desktop, Cursor, Windsurf, Cline, VS Code, Zed, OpenCode and others | In the viewer, open **接入配置** (Connect) and choose your client. Use **复制配置** to merge the `moo` entry yourself or **复制给 AI** to ask a local assistant. See [client configuration](CONNECT.md). |
 
 **Open the local viewer.** Run `moo/Start MOO.cmd` on Windows or `moo/Start MOO.command` on macOS. On Linux or any supported system, run `node moo/scripts/connect.mjs codex --profile local --view` from the extracted root. The viewer shows tasks, timers, replies, Git diffs, prompts and boards. It is read-only. Request work in your client’s chat. Press Ctrl+C in the terminal to stop the viewer.
 
-The four plugins and launchers share the `local` profile by default. Share only between trusted clients and keep the viewer address and generated paths private. AGY uses its own sidebar and data store.
+The four bundled plugins, the DSH command below and the viewer launchers use the same `local` profile. Share only between trusted clients and keep the viewer address and generated paths private. AGY uses its own sidebar and data store.
+
+## DeepSeek Harness
+
+**Send jobs from DSH.** Paste this into a DSH conversation with plugin management enabled. Review the source and folder before installation.
+
+```text
+Download MOO.zip from https://github.com/cangercat/MOO/releases/latest, verify MOO.zip.sha256 from the same release, extract it, run node moo/scripts/connect.mjs dsh --profile local --bundle ./moo-dsh at the extracted root, pass the printed plugin_manager arguments to DSH’s tool of the same name, preserve my plugins and check moo_session and moo_workers after reload without dispatching jobs.
+```
+
+**Send jobs to DSH.** Ask your current client to “Use MOO to have DSH review the changes read-only.” Check the model in the local `dsh` headless profile first. Desktop sign-in and CLI credentials can differ. [Setup and troubleshooting](WORKERS.md#dsh-setup)
 
 ## Try a handoff
 
-Ask your client to call `moo_session` and `moo_workers` first. The three background workers are **Codex, Claude Code and Gemini CLI**. Copilot CLI can request work. Install and sign in to the workers you want. Discovery checks for an executable only.
+Ask your client to call `moo_session` and `moo_workers` first. Choose **Codex, Claude Code, Gemini CLI or DeepSeek Harness (DSH)** as the worker. Copilot CLI can request work. Install and sign in to the workers you want. Discovery checks for an executable only.
 
 > Use MOO to ask Claude for a read-only review of the checkout button in this project. Pass the findings to Codex for a fix, then have Gemini review the changed files. Do not commit.
 
@@ -105,9 +124,9 @@ If the sidebar is blank, check for `dist/monitor.html`. If it reports **连接�
 
 ## Models and conversations in the AGY sidebar
 
-- **Codex model settings.** Codex uses your saved model, effort and service tier by default. Claude Code and Gemini CLI use their own defaults unless you specify a `model` for the job. If you ask AGY to choose a model for the task, the bundled [skill](skills/codex-overseer/SKILL.md) guides selection among known available models and uses verification results to plan follow-ups. It leaves accelerated tiers off unless you request them or have configured them.
+- **Codex model settings.** Codex uses your saved model, effort and service tier by default. Claude Code and Gemini CLI use their own defaults unless you specify a `model` for the job. DSH uses the model from its headless profile. If you ask AGY to choose a model for the task, the bundled [skill](skills/codex-overseer/SKILL.md) guides selection among known available models and uses verification results to plan follow-ups. It leaves accelerated tiers off unless you request them or have configured them.
 - **Local Codex threads.** All history lists tasks saved by this plugin. To find other Codex sessions, ask AGY to list them with `codex_list_threads` and read a page with `codex_read_thread`. Once you have identified the thread, `codex_dispatch` accepts its `thread_id` to continue work. Finish any active write in another client first.
-- **Access and privacy.** `moo_dispatch` defaults to `read-only`. Request `workspace-write` for edits, subject to the active profile’s permission limit. Claude and Gemini restrict tools through their CLIs, without a general shell or OS isolation. Use trusted projects only. MOO stores tasks, boards and settings locally. Clients and workers may send project content to their services. Keep secrets out of prompts and shared boards. Set `CODEX_OVERSEER_DISABLE_UPDATE_CHECK=1` to disable GitHub update checks.
+- **Access and privacy.** `moo_dispatch` defaults to `read-only`. Request `workspace-write` for edits, subject to the active profile’s permission limit. Claude, Gemini and DSH restrict tools through their CLIs, without a general shell or OS isolation. Use trusted projects only. MOO stores tasks, boards and settings locally. Clients and workers may send project content to their services. Keep secrets out of prompts and shared boards. Set `CODEX_OVERSEER_DISABLE_UPDATE_CHECK=1` to disable GitHub update checks.
 
 ## Development and verification
 

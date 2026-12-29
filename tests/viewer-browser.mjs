@@ -67,6 +67,11 @@ try {
   assert.equal(JSON.parse(await page.inputValue("#viewer-dialog textarea")).mcpServers.moo.args[2],"gemini");
   await page.selectOption("#viewer-client","codex");
   assert.match(await page.inputValue("#viewer-dialog textarea"),/^\[mcp_servers\.moo\]/);
+  await page.selectOption("#viewer-client","dsh");
+  const dsh=JSON.parse(await page.inputValue("#viewer-dialog textarea")).servers.moo;
+  assert.equal(dsh.transport,"stdio");
+  assert.equal(dsh.args[2],"dsh");
+  assert((await page.innerText("#viewer-dialog")).includes("MCP Manager"));
   await page.selectOption("#viewer-client","zed");
   const zed=JSON.parse(await page.inputValue("#viewer-dialog textarea")).context_servers.moo;
   assert.equal(zed.args[2],"zed");assert.equal(zed.args[4],store);

@@ -1,0 +1,35 @@
+# Per-job overlay for the stock DSH headless profile. Keep file tools and
+# individual results, turn off program execution and nested delegation.
+- id: session-title-llm
+  disabled: true
+- id: session-log-deepseek
+  config:
+    enabled: false
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-plugin-manager
+  disabled: true
+- id: tool-web
+  disabled: true
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: tool-working-directory
+  disabled: true
+- id: tool-executor-ptc
+  disabled: true
+- id: tool-executor-native
+  disabled: false

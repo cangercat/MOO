@@ -28,7 +28,7 @@ import { createUpdateChecker, parseGithubRepoSlug } from "./update-check.mjs";
 import { canAccessAppJob, createWorktreeCleanup } from "./worktree-cleanup.mjs";
 import { formatJobWorkspace } from "./workspace.mjs";
 import { hosts, profileDir } from "./hosts.mjs";
-import { PROVIDERS, LABELS, checkWorkerOptions, isSession, listWorkers } from "./workers.mjs";
+import { PROVIDERS, LABELS, checkWorkerOptions, isWorkerSession, listWorkers } from "./workers.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
@@ -606,7 +606,7 @@ server.registerTool("moo_session", {
 
 server.registerTool("moo_workers", {
   title: "MOO · 检查执行器",
-  description: "Check local CLI discovery for Codex, Claude Code and Gemini CLI. Does not sign in or run a model.",
+  description: "Check local CLI discovery for Codex, Claude Code, Gemini CLI and DeepSeek Harness. Does not sign in or run a model.",
   inputSchema: {},
 }, async () => {
   const result = {client: clientName || "agy", workers: await listWorkers()};
@@ -643,7 +643,10 @@ function taskTool(legacy, config, handler) {
   }} : config, handler);
   const inputSchema = {...config.inputSchema};
   if (launch) {
-    if (!dispatch) inputSchema.provider = z.enum(PROVIDERS).optional().describe("If supplied, must match the original worker.");
+    if (!dispatch) {
+      inputSchema.provider = z.enum(PROVIDERS).optional().describe("If supplied, must match the original worker.");
+      inputSchema.sandbox = SANDBOX_ENUM.optional().describe("If supplied, must match the original permissions. Dispatch a new job to change permissions.");
+    }
     inputSchema.wait_seconds = z.number().min(0).max(50).optional().describe("Return immediately by default. Wait up to 50 seconds.");
     inputSchema.prompt = z.string().trim().min(1).describe("Instructions within the user's requested scope.");
     inputSchema.model = z.string().optional().describe("Optional model for this provider. Omit to use its default.");
@@ -653,10 +656,10 @@ function taskTool(legacy, config, handler) {
     cwd: z.string().min(1).describe("Absolute path of the trusted project directory."),
     source_job_id: z.string().min(1).optional().describe("Only if authorized, pass up to 8000 characters from a completed same-session reply as context. No transcript or diff."),
     enable_board: z.boolean().optional().describe("Codex uses its scoped board by default. Other CLIs receive a one-time snapshot only on explicit opt-in."),
-    sandbox: SANDBOX_ENUM.optional().describe("Defaults to read-only. workspace-write allows edits. Claude and Gemini use CLI tool permissions, not OS isolation."),
+    sandbox: SANDBOX_ENUM.optional().describe("Defaults to read-only. workspace-write allows edits. Claude, Gemini and DSH rely on their own CLI permissions."),
   });
   const description = dispatch
-    ? "Dispatch a requested job to Codex, Claude Code or Gemini CLI. Call moo_session first. Only Codex accepts thread_id, developer_instructions, reasoning_effort or service_tier."
+    ? "Dispatch a requested job to Codex, Claude Code, Gemini CLI or DeepSeek Harness (dsh). Call moo_session first. Omit model for DSH. Only Codex accepts thread_id, developer_instructions, reasoning_effort or service_tier."
     : name === "moo_followup" ? "Continue the same job with its original provider and session. Never switches provider. Only Codex accepts effort and service tier."
     : config.description.replaceAll("codex_trace", "moo_trace").replaceAll("Codex", "MOO");
   server.registerTool(name, {title, description, inputSchema}, (args, extra) =>
@@ -927,9 +930,11 @@ taskTool(
         const invalid = checkWorkerOptions(target.provider, args);
         if (args.provider && args.provider !== target.provider) {
           message = "Provider mismatch. Use moo_dispatch with a new provider for an authorized handoff.";
+        } else if (args.sandbox !== undefined && args.sandbox !== target.sandbox) {
+          message = "Permission changes require a new job. Use moo_dispatch and specify sandbox.";
         } else if (invalid) {
           message = invalid;
-        } else if (!target.threadId || (target.provider !== "codex" && !isSession(target.threadId))) {
+        } else if (!target.threadId || (target.provider !== "codex" && !isWorkerSession(target.provider, target.threadId))) {
           message = `任务 ${args.job_id} 尚无 threadId，无法续接返工。`;
         } else if (target.status === "running") {
           message = `任务 ${args.job_id} 仍在运行中，请先等待完成或中止后再返工。`;
@@ -943,6 +948,10 @@ taskTool(
         }
 
         const policy = store.enforceSandbox(target.sandbox);
+        if (target.provider === "dsh" && policy.sandbox !== target.sandbox) {
+          rejection = textResult("DSH 会话的权限已变化。请用 moo_dispatch 创建新的只读任务。", true);
+          return;
+        }
         target.sandbox = policy.sandbox;
         downgraded = policy.downgraded;
         const switchedModel = Boolean(args.model?.trim() && args.model.trim() !== target.model);

@@ -1,0 +1,7 @@
+# Applied last on every read-only turn, even on resumes. Do not register file
+# mutation tools, independent of the permission preset saved by the CLI.
+- id: tool-fs
+  config:
+    write: false
+    edit: false
+    applyPatch: false

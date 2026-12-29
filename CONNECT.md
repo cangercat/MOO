@@ -1,4 +1,4 @@
-# 小牧 MOO v0.2.0 · 客户端配置 / Client configuration
+# 小牧 MOO v0.3.0 · 客户端配置 / Client configuration
 
 [简体中文](README.md) · [English](README.en.md) · [MOO.zip](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip) · [SHA-256](https://github.com/cangercat/MOO/releases/latest/download/MOO.zip.sha256)
 
@@ -17,6 +17,7 @@ node scripts/connect.mjs codex --profile local --view
 node scripts/connect.mjs list
 node scripts/connect.mjs claude --profile local
 node scripts/connect.mjs gemini --profile local
+node scripts/connect.mjs dsh --profile local --check
 node scripts/connect.mjs claude --check
 ```
 
@@ -36,6 +37,7 @@ Use **接入配置** (Connect) in the bundled viewer or run `node scripts/connec
 | `claude` | [Claude Code](https://code.claude.com/docs/en/mcp) · `mcpServers` |
 | `claude-desktop` | [Claude Desktop](https://modelcontextprotocol.io/docs/2026-07-28/develop/connect-local-servers) · desktop configuration |
 | `gemini` | [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) · `mcpServers` in settings |
+| `dsh` | [DeepSeek Harness](WORKERS.md#dsh) · Desktop 用本地插件，已启用 MCP Manager 时只合并 `config.servers.moo` · Use the local bundle or merge only `moo` under MCP Manager’s `config.servers`. |
 | `cursor` | [Cursor](https://py.sdk.modelcontextprotocol.io/get-started/real-host/) · `mcpServers` in the client's MCP file |
 | `windsurf` | [Windsurf / Cascade](https://docs.devin.ai/windsurf/plugins/cascade/mcp) · use the MCP file opened by the active build |
 | `cline` | [Cline](https://docs.cline.bot/mcp/mcp-overview) · MCP settings |
@@ -58,7 +60,7 @@ Use **接入配置** (Connect) in the bundled viewer or run `node scripts/connec
 
 `--apps` enables the [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) resource and panel tools for clients that implement them. The host decides whether an embedded panel, chat replies or theme signals work. `--threads` separately enables local Codex thread inventory, reading and resumption. Both options default to off for portable connections.
 
-A connected client can dispatch to Codex, Claude Code or Gemini CLI. `moo_dispatch` defaults to `read-only`. For requested edits use `workspace-write` within the profile’s limit. Claude and Gemini rely on CLI tool permissions. They offer no general shell or OS isolation. Use only trusted projects. Codex alone accepts reasoning effort and service tier settings. [Choose a plugin or skill](WORKERS.md#english). Remote services without local stdio access need another transport and independent authentication. Keep the local viewer private.
+A connected client can dispatch to Codex, Claude Code, Gemini CLI or DeepSeek Harness. `moo_dispatch` defaults to `read-only`. For requested edits use `workspace-write` within the profile’s limit. Claude, Gemini and DSH rely on CLI tool permissions. They offer no general shell or OS isolation. Use only trusted projects. Codex alone accepts reasoning effort and service tier settings. [Choose a plugin or skill](WORKERS.md#english). Remote services without local stdio access need another transport and independent authentication. Keep the local viewer private.
 
 ## 验收范围 / Verification scope
 

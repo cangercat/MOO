@@ -9,7 +9,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root,"package.json"),"utf8"));
 const { version } = pkg;
 const author = {name:"cangercat"};
 const name = "moo";
-const description = "Delegate requested jobs to Codex, Claude Code or Gemini CLI. Follow replies, diffs and handoffs in one local queue.";
+const description = "Delegate requested jobs to Codex, Claude Code, Gemini CLI or DeepSeek Harness. Follow replies, diffs and handoffs in one local queue.";
 const project = {name,version,author,description,license:"MIT",homepage:pkg.homepage};
 const presentation = {displayName:"小牧 MOO",shortDescription:"Delegate and track CLI tasks",developerName:author.name,
   longDescription:description,category:"Productivity",logo:"./assets/logo.svg",composerIcon:"./assets/logo.svg",
@@ -52,7 +52,7 @@ for (const host of ["codex","claude","gemini","copilot"]) {
     write(dir,file,entry.text);
   }
   write(dir,"package.json",{...project,type:"module",repository:pkg.repository,engines:pkg.engines,private:true});
-  for(const file of ["assets/logo.svg","src/gemini-policy.toml","LICENSE","skills/moo/SKILL.md","dist/monitor.html"]) write(dir,file,source(file));
+  for(const file of ["assets/logo.svg","src/gemini-policy.toml","src/dsh-policy.yml","src/dsh-legacy.yml","src/dsh-readonly.yml","LICENSE","skills/moo/SKILL.md","dist/monitor.html"]) write(dir,file,source(file));
   write(dir,"THIRD_PARTY_NOTICES.md",notices.join("\n\n"));
   write(dir,"README.md",[
     "# 小牧 MOO · "+host,"",description,"","Node.js 20+ · Windows / macOS / Linux · MCP stdio · profile `local`",

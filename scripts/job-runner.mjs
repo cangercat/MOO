@@ -404,6 +404,9 @@ async function run({ dataDir, jobId, whipCount, launchNonce }) {
     }
     if (liveJob.provider !== "codex") {
       const policy = store.enforceSandbox(liveJob.sandbox);
+      if (liveJob.provider === "dsh" && liveJob.threadId && policy.sandbox !== liveJob.sandbox) {
+        throw Error("DSH 会话的权限已变化。请新建只读任务。");
+      }
       liveJob.sandbox = policy.sandbox;
       if (policy.downgraded) addJobEvent(liveJob, "sandbox", "安全锁已降级为 " + policy.sandbox);
     }

@@ -3,19 +3,26 @@ import { fileURLToPath } from "node:url";
 import { readBoard } from "./board-store.mjs";
 import { collectGitInfo, killProcessTree, killProcessTreeSync, sliceTailSurrogateSafe } from "./codex-runtime.mjs";
 import { addJobEvent, MAX_STORED_RESPONSE_CHARS } from "./job-store.mjs";
-import { LABELS, isSession, isModel, resolveCli, workerEnv } from "./workers.mjs";
+import { LABELS, isSession, isWorkerSession, isModel, resolveCli, workerEnv, dshPolicy } from "./workers.mjs";
 
 const POLICY = fileURLToPath(new URL("../src/gemini-policy.toml", import.meta.url));
 const LINE_LIMIT = 4 * 1024 * 1024;
 const group = { detachedGroup: process.platform !== "win32" };
 
-export function cliArgs(job) {
+export function cliArgs(job, spec) {
   const { provider, sandbox, model, threadId } = job;
   if (!["read-only", "workspace-write"].includes(sandbox)) throw Error("Unsupported CLI permission mode");
-  if (provider !== "claude" && provider !== "gemini") throw Error("Unsupported CLI provider");
-  if (job.whipCount && !isSession(threadId)) throw Error("No resumable session ID");
-  if (threadId && !isSession(threadId)) throw Error("Invalid session ID");
+  if (!["claude", "gemini", "dsh"].includes(provider)) throw Error("Unsupported CLI provider");
+  if (job.whipCount && !isWorkerSession(provider, threadId)) throw Error("No resumable session ID");
+  if (threadId && !isWorkerSession(provider, threadId)) throw Error("Invalid session ID");
   if (model && !isModel(model)) throw Error("Invalid model name");
+  if (provider === "dsh") {
+    if (model && model !== "default") throw Error("DSH uses the model in its headless profile");
+    return ["--profile", "headless", "--patch", dshPolicy(spec),
+      ...(sandbox === "read-only" ? ["--patch", fileURLToPath(new URL("../src/dsh-readonly.yml", import.meta.url))] : []),
+      "--json", "--permission-mode", sandbox, "--approval-policy", "never",
+      ...(threadId ? ["--session-id", threadId] : [])];
+  }
   const edit = sandbox === "workspace-write";
   const tools = "Read,Glob,Grep" + (edit ? ",Edit,Write" : "");
   // Arguments carry only options. All task and board content goes to stdin.
@@ -45,6 +52,7 @@ function workerInput(job, prompt, dataDir) {
 }
 
 function failureMessage(info) {
+  if (/(?:bad|unknown|unsupported|invalid) (?:permission|preset)|permission (?:mode|preset).*not found|engine.*unsupported|node\.js v?\d+.*required/i.test(info)) return "请检查 DSH 版本、Node.js 运行环境及权限预设。";
   if (/not trusted|trusted directory|trust this directory/i.test(info)) return "Gemini CLI 尚未信任此目录。请在该目录交互打开 Gemini 检查项目信任设置。";
   // Never copy raw stderr, which can include environment values or part of a request.
   if (/unauthorized|permission to use|log[ -]?in|api[ _-]?key|oauth|authenticat|credential|401\b|403\b/i.test(info)) return "请先在终端登录该 CLI，并确认模型访问权限。";
@@ -73,6 +81,41 @@ export function createEventReader(job, onEvent = () => {}, onProgress = () => {}
   }
   function accept(event) {
     if (!event || typeof event !== "object") return;
+    if (job.provider === "dsh") {
+      // Only durable DSH session and final events identify the conversation. Never
+      // copy reasoning, command arguments, raw tool results or diagnostic strings.
+      if (complete) {
+        if (event.type === "final" || event.type === "session") throw Error("Duplicate DSH result");
+        return;
+      }
+      if (event.type === "session" || event.type === "final") {
+        if (!isWorkerSession("dsh", event.sessionId)) throw Error("DSH 返回了无效的会话 ID。");
+        if (job.threadId && job.threadId !== event.sessionId) throw Error("DSH 会话 ID 与原任务不一致，已停止。");
+        if (event.type === "session") {
+          if (confirmed) throw Error("Duplicate DSH session");
+          job.threadId = event.sessionId;
+          confirmed = true;
+          record("start", LABELS.dsh + " · headless");
+          onProgress(job, {immediate: true});
+        } else {
+          if (!confirmed) throw Error("DSH 未确认会话。");
+          complete = true;
+          if (event.reason?.kind !== "completed") failure ||= failureMessage(JSON.stringify(event.reason));
+          else if (typeof event.text !== "string" || !event.text.trim()) failure ||= "DSH 返回了空回复。";
+          else update(event.text, false);
+        }
+      } else if (event.type === "error") failure ||= failureMessage(JSON.stringify(event));
+      else if (confirmed && event.type === "text") update(event.text, true);
+      else if (confirmed && event.type === "tool_call") {
+        const name = event.tool ?? event.name ?? event.toolName;
+        record("tool", typeof name === "string" && /^[\w.-]{1,100}$/.test(name) ? name : "tool");
+      } else if (event.type === "tool_result" && (event.status !== "completed" || event.error)) {
+        // DSH can exit 0 even when a requested operation was denied.
+        const denied = /denied|permission|forbidden|disallowed/i.test(String(event.error?.code));
+        failure ||= denied ? "DSH 权限限制阻止了操作，未扩大权限。" : "DSH 工具未成功运行，请核对结果。";
+      }
+      return;
+    }
     const init = claude ? event.type === "system" && event.subtype === "init" : event.type === "init";
     if (complete && event.type !== "result") return;
     if (init || event.type === "result") {
@@ -141,12 +184,15 @@ export class HeadlessWorker {
   }
   async runSingleTurn(job, prompt) {
     const spec = resolveCli(job.provider);
-    const args = cliArgs(job);
+    const args = cliArgs(job, spec);
     const input = workerInput(job, prompt, this.dataDir);
     const reader = createEventReader(job, this.onEvent, this.onProgress);
     const child = this.child = spawn(spec.command, [...spec.args, ...args], {
       stdio: ["pipe", "pipe", "pipe"], shell: false, cwd: job.cwd, windowsHide: true,
-      detached: group.detachedGroup, env: workerEnv(job.provider),
+      detached: group.detachedGroup, env: {
+        ...workerEnv(job.provider),
+        ...(job.provider === "dsh" ? { DSH_PERMISSION_MODE: job.sandbox } : {}),
+      },
     });
     job.activeTurnId = job.jobId + "-" + job.whipCount;
     let stderr = "", failed;

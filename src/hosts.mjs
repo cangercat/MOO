@@ -8,6 +8,7 @@ export const hosts = Object.freeze({
   claude: ["Claude Code", "json", ".mcp.json"],
   "claude-desktop": ["Claude Desktop", "json", "claude_desktop_config.json"],
   gemini: ["Gemini CLI", "json", "settings.json"],
+  dsh: ["DeepSeek Harness", "dsh", "MCP Manager → config.servers"],
   cursor: ["Cursor", "json", ".cursor/mcp.json"],
   windsurf: ["Windsurf / Cascade", "json", "mcp_config.json"],
   cline: ["Cline", "json", "MCP settings"],
@@ -51,6 +52,9 @@ export function renderConnection(host, options = {}) {
       break;
     case "vscode":
       doc = { servers: { moo: { type: "stdio", ...launch } } };
+      break;
+    case "dsh":
+      doc = { servers: { moo: { transport: "stdio", ...launch, enabled: true } } };
       break;
     case "copilot":
       doc = { mcpServers: { moo: { type: "stdio", ...launch, tools: ["*"] } } };

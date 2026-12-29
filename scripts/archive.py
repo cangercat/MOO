@@ -44,6 +44,7 @@ with zipfile.ZipFile(out) as z:
     for file in ["codex/.agents/plugins/marketplace.json","claude/.claude-plugin/marketplace.json",
                  "gemini/moo/gemini-extension.json","copilot/.github/plugin/marketplace.json",
                  "moo/Start MOO.cmd","moo/Start MOO.command","moo/src/gemini-policy.toml","skills/moo/SKILL.md",
+                 "moo/src/dsh-install.mjs","moo/src/dsh-policy.yml","moo/src/dsh-legacy.yml","moo/src/dsh-readonly.yml",
                  "moo/docs/media/MOO-zh.srt","moo/docs/media/MOO-en.srt","START-HERE.md"]:
         assert name+"/"+file in names, file
     assert z.getinfo(name+"/moo/Start MOO.command").external_attr >> 16 & 0o111

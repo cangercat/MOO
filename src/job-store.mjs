@@ -173,7 +173,9 @@ const SANDBOX_RANK = {
   "workspace-write": 1,
   "danger-full-access": 2,
 };
-const LAUNCH_CLAIM_DEADLINE_MS = 30_000;
+// A cold Windows process may spend more than 30 s loading modules under heavy
+// disk contention. This is an expiry for abandoned claims, never a launch delay.
+const LAUNCH_CLAIM_DEADLINE_MS = 120_000;
 const RUNNER_HEARTBEAT_STALE_MS = 120_000;
 const JOB_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 const NONCE_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -357,7 +359,7 @@ function sanitizeJob(raw) {
   return {
     jobId: raw.jobId,
     provider: raw.provider === undefined ? "codex" :
-      (["codex", "claude", "gemini"].includes(raw.provider) ? raw.provider : "unknown"),
+      (["codex", "claude", "gemini", "dsh"].includes(raw.provider) ? raw.provider : "unknown"),
     requestedBy: typeof raw.requestedBy === "string" ? raw.requestedBy.slice(0, 50) : undefined,
     sourceJobId: typeof raw.sourceJobId === "string" && /^cx_[a-f0-9]+$/.test(raw.sourceJobId) ? raw.sourceJobId : undefined,
     observedModel: typeof raw.observedModel === "string" ? raw.observedModel.slice(0, 160) : undefined,
@@ -1272,7 +1274,7 @@ function createJobStore({ dataDir, instanceId }) {
           }
           // Another detached runner may still claim this nonce until its deadline.
           const detail = readLaunchError(job.jobId, job.whipCount);
-          error = detail ? "后台 Codex Runner 启动失败: " + detail : "后台 Codex Runner 未能在期限内启动";
+          error = detail ? "后台执行器启动失败: " + detail : "后台执行器未能在期限内启动";
         } else if (!isJobOwnerAlive(job, now)) {
           error = isRunnerHeartbeatStale(job, now)
             ? "后台 Codex Runner 心跳超时，运行中的任务已标记为中断"

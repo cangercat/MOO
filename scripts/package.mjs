@@ -24,6 +24,7 @@ const dest = join(stage, "moo");
 const files = [
   "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md", "README.en.md",
   "CONNECT.md", "src/hosts.mjs", "src/viewer.mjs", "scripts/connect.mjs", "Start MOO.cmd", "Start MOO.command",
+  "src/dsh-install.mjs", "src/dsh-policy.yml", "src/dsh-legacy.yml","src/dsh-readonly.yml",
   "WORKERS.md", "src/workers.mjs", "src/cli-runtime.mjs", "src/gemini-policy.toml", "skills/moo/SKILL.md",
   "scripts/package-integrations.mjs", "scripts/archive.py",
   "docs/media/MOO-zh.srt", "docs/media/MOO-en.srt",

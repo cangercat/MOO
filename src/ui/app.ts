@@ -1176,7 +1176,7 @@ function renderContent(snap: Snapshot) {
   }
 
   const labels: Record<string,string> = {
-    agy:"AGY", codex:"Codex", claude:"Claude", gemini:"Gemini", "claude-desktop":"Claude Desktop",
+    agy:"AGY", codex:"Codex", claude:"Claude", gemini:"Gemini", dsh:"DSH", "claude-desktop":"Claude Desktop",
     cursor:"Cursor", copilot:"Copilot", opencode:"OpenCode", windsurf:"Windsurf", vscode:"VS Code", zed:"Zed", cline:"Cline",
   };
   const clientLabel = (name:string) => Object.hasOwn(labels,name) ? labels[name] : name;
@@ -2367,7 +2367,9 @@ function setupViewer(client:string) {
     const item = entries.find(c=>c.id===target.value)!;
     last = item.id;
     box.value = item.text;
-    destination.textContent = "合并到 "+item.target+"。使用「"+item.profile+"」的客户端共享本机任务和黑板。";
+    destination.textContent = item.id === "dsh"
+      ? "已启用 MCP Manager 时合并到 config.servers。桌面版可选「复制给 AI」安装本地插件。"
+      : "合并到 "+item.target+"。使用「"+item.profile+"」的客户端共享本机任务和黑板。";
     status.textContent = "配置包含本机路径，请勿公开。";
   }
   target.onchange = selectTarget;
@@ -2392,10 +2394,20 @@ function setupViewer(client:string) {
   copy.onclick = () => {selectTarget();void put(box.value)};
   helper.onclick = () => {
     const entry = entries.find(c=>c.id===target.value)!;
+    if (entry.id === "dsh") {
+      void put([
+        "为这台电脑上的 DeepSeek Harness 接入小牧 MOO。先检查是否已有 moo，有冲突请停下。保留其他设置，不读取对话历史，不派活。",
+        "已启用 MCP Manager 时，只合并下面 servers 里的 moo。使用桌面插件时，根据下方路径找到 MOO 的 src/server.mjs，进入它的上一级项目目录。",
+        "只选一种方式。插件方式运行 node scripts/connect.mjs dsh --profile "+entry.profile+" --bundle ./moo-dsh，再把输出的 plugin_manager 参数交给 DSH 同名工具安装本地插件。不能管理插件时给我生成目录的位置。",
+        "重新加载后只调用 moo_session 和 moo_workers 检查连接。不要发送密钥。",
+        entry.text,
+      ].join("\n"));
+      return;
+    }
     void put([
       "请在这台电脑上为 "+entry.label+" 接入小牧 MOO。只处理 MCP 连接，不要启动模型任务或读取会话历史。",
       "核对本机安装路径后，备份并把下面的 moo 条目合并到 "+entry.target+"，保留其他设置。已有同名不同配置时先指出冲突。若无法访问本机，请告诉我手动合并的位置。",
-      "让客户端重新加载后，通过 moo_session 验证连接，用 moo_workers 检查三个执行器的安装状态。无需启动模型。只在当前对话内复用返回的 session_id。",
+      "让客户端重新加载后，通过 moo_session 验证连接，用 moo_workers 检查四个执行器的安装状态。无需启动模型。只在当前对话内复用返回的 session_id。",
       entry.text
     ].join("\n"));
   };

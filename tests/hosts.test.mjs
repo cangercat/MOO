@@ -20,7 +20,8 @@ async function start(t, host, options, binary = path.join(options.home,"no-model
   const launch = connection(host, options);
   const transport = new StdioClientTransport({
     ...launch, env: { CODEX_HOME: options.home, CODEX_BINARY_PATH:binary, CODEX_OVERSEER_DISABLE_UPDATE_CHECK: "1",
-      MOO_CLAUDE_BIN:path.join(options.home,"absent.cjs"), MOO_GEMINI_BIN:path.join(options.home,"absent.cjs"), ...overrides },
+      MOO_CLAUDE_BIN:path.join(options.home,"absent.cjs"), MOO_GEMINI_BIN:path.join(options.home,"absent.cjs"),
+      MOO_DSH_BIN:path.join(options.home,"absent.cjs"), ...overrides },
   });
   await client.connect(transport);
   t.after(() => client.close());
@@ -179,20 +180,37 @@ async function mockWorkers(home) {
   const file = path.join(home,"worker 临时.cjs");
   await writeFile(file, String.raw`
 const fs = require('node:fs');
-const args = process.argv.slice(2), claude=args.includes('-p');
+const args = process.argv.slice(2), claude=args.includes('-p'), dsh=args.includes('--json');
 const uuid = claude ? '00000000-1101-4333-8aaa-000000000001' : '00000000-1101-4333-8aaa-000000000002';
 const send = (event) => process.stdout.write(JSON.stringify(event)+'\n');
 let input = '';
 process.stdin.setEncoding('utf8').on('data',s=>input+=s).on('end',()=>{
   if (process.env.GH_TOKEN || process.env.OPENAI_API_KEY || !process.env.MOO_WORKER_PROCESS ||
     (claude ? process.env.GEMINI_API_KEY : process.env.ANTHROPIC_API_KEY)) process.exit(77);
-  const resume=args.includes('--resume');
-  if (resume && args[args.indexOf('--resume')+1]!==uuid) process.exit(9);
+  const flag=dsh?'--session-id':'--resume', resume=args.includes(flag);
+  const sessionId='session-00000000-1101-4333-8aaa-000000000003';
+  if (resume && args[args.indexOf(flag)+1]!==(dsh?sessionId:uuid)) process.exit(9);
   if (args.some(arg=>arg.includes('private prompt')||arg.includes('gpt-')))process.exit(10);
-  const who=claude?'claude':'gemini';
-  const edit=claude ? args.includes('Read,Glob,Grep,Edit,Write') : args.includes('auto_edit');
+  const who=dsh?'dsh':claude?'claude':'gemini';
+  const edit=dsh ? args.includes('workspace-write') : claude ? args.includes('Read,Glob,Grep,Edit,Write') : args.includes('auto_edit');
   const text = [who,resume?'resumed':'started',input.includes('mock initial')?'relay':'direct',
     input.includes('board-sentinel')?'with-board':'no-board','中文✓'].join(' ');
+  if (dsh) {
+    if (args.filter(a=>a==='--patch').length!==(edit?1:2)) process.exit(16);
+    if (!args.includes('headless') || !args.includes('--json') || args.includes('--model') ||
+        args[args.indexOf('--permission-mode')+1]!==process.env.DSH_PERMISSION_MODE ||
+        args[args.indexOf('--approval-policy')+1]!=='never' || process.env.GEMINI_API_KEY ||
+        !process.env.DEEPSEEK_API_KEY || !input.includes('Task\n')) process.exit(17);
+    send({type:'session',sessionId,cwd:process.cwd()});
+    send({type:'thinking',text:'do-not-echo'});
+    send({type:'tool_call',tool:'read',input:'do-not-echo'});
+    if(edit) fs.writeFileSync('sample.txt','new value\n');
+    send({type:'tool_result',status:'completed',result:'do-not-echo'});
+    send({type:'text',text:'partial'});
+    send({type:'final',reason:{kind:'completed'},sessionId,text});
+    return;
+  }
+  if (process.env.DEEPSEEK_API_KEY) process.exit(19);
   if (!input.includes('no-session')) send({type:claude?'system':'init',subtype:'init',session_id:uuid,model:who+'-fixture'});
   if (input.includes('hang-sentinel')) {fs.writeFileSync('pid',String(process.pid));setInterval(()=>{}, 500);return}
   if (input.includes('fail-sentinel')) {process.stderr.write('api key example-secret-value');process.exit(3)}
@@ -208,22 +226,26 @@ process.stdin.setEncoding('utf8').on('data',s=>input+=s).on('end',()=>{
   }
 });
 `);
-  return {MOO_CLAUDE_BIN:file, MOO_GEMINI_BIN:file, GH_TOKEN:"fake-gh", OPENAI_API_KEY:"fake-openai",
+  return {MOO_CLAUDE_BIN:file, MOO_GEMINI_BIN:file, MOO_DSH_BIN:file, MOO_DSH_NODE:process.execPath,
+    DEEPSEEK_API_KEY:"fake-dsh", GH_TOKEN:"fake-gh", OPENAI_API_KEY:"fake-openai",
     ANTHROPIC_API_KEY:"fake-claude", GEMINI_API_KEY:"fake-gemini"};
 }
 
-test("six cross-provider routes share an explicit session, keep CLI/turn identity, and relay only on opt-in", {timeout:180000}, async t => {
+test("twelve cross-provider routes share an explicit session, keep CLI/turn identity, and relay only on opt-in", {timeout:300000}, async t => {
   const home=await fixture(t), binary=await mockCodex(home), env=await mockWorkers(home);
   const clients={};
-  for(const id of ["claude","gemini","codex"]) clients[id]=await start(t,id,{home,profile:"local"},binary,env);
+  for(const id of ["claude","gemini","codex","dsh"]) clients[id]=await start(t,id,{home,profile:"local"},binary,env);
   const {session_id}=(await clients.codex.call("moo_session")).structuredContent;
   const setup=(await clients.codex.call("moo_workers")).structuredContent;
-  assert.equal(setup.workers.length,3);
+  assert.equal(setup.workers.length,4);
   assert(setup.workers.every(w=>w.installed && w.auth==="unchecked"));
   await clients.gemini.call("board_post",{session_id,body:"board-sentinel"});
   const ids=[];
-  for(const [from,provider] of [["claude","codex"],["codex","claude"],["gemini","codex"],["codex","gemini"],["claude","gemini"],["gemini","claude"]]){
-    const relay=ids.length===1, board=ids.length===3;
+  const routes=[["claude","codex"],["codex","claude"],["gemini","codex"],["codex","gemini"],["claude","gemini"],["gemini","claude"]];
+  for(const peer of ["codex","gemini","claude"]) routes.push(["dsh",peer],[peer,"dsh"]);
+  for(const [from,provider] of routes){
+    const relay=ids.length===1 || (provider==="dsh" && from==="claude");
+    const board=ids.length===3 || (provider==="dsh" && from==="codex");
     const a=clients[from], b=clients[provider];
     const send=await a.call("moo_dispatch",{provider,session_id,cwd:home,prompt:"private prompt %$中文",
       ...(relay?{source_job_id:ids[0]}:{}),...(board?{enable_board:true}:{})});
@@ -240,12 +262,16 @@ test("six cross-provider routes share an explicit session, keep CLI/turn identit
     if (provider!=="codex"){
       assert(done.content[0].text.includes([provider,"started",relay?"relay":"direct",board?"with-board":"no-board","中文✓"].join(" ")),done.content[0].text);
       assert.doesNotMatch(done.content[0].text,/reasoning_effort|service_tier|gpt-/);
-      assert.equal(done.structuredContent.model,provider+"-fixture");
+      assert.equal(done.structuredContent.model,provider==="dsh"?"default":provider+"-fixture");
       const log=(await a.call("moo_trace",key)).content[0].text;
       assert.doesNotMatch(log,/do-not-echo/);
       assert.match(log,/\[tool\]/);
       assert((await a.call("moo_followup",{...key,prompt:"x",service_tier:"fast"})).isError);
       if (from==="codex") {
+        if (provider==="dsh") {
+          const reject=await b.call("moo_followup",{...key,prompt:"continue",sandbox:"workspace-write"});
+          assert(reject.isError && reject.content[0].text.includes("Permission changes"));
+        }
         const turn=await b.call("moo_followup",{...key,prompt:"continue",wait_seconds:35});
         assert.equal(turn.structuredContent.turn,1);
         assert.match(turn.content[0].text,/resumed/);
@@ -254,7 +280,7 @@ test("six cross-provider routes share an explicit session, keep CLI/turn identit
       }
     } else assert.match(done.content[0].text,/mock initial/);
   }
-  assert.equal((await clients.codex.call("moo_status",{session_id})).structuredContent.jobs.length,6);
+  assert.equal((await clients.codex.call("moo_status",{session_id})).structuredContent.jobs.length,12);
   const wrong={session_id:"a-different-chat",job_id:ids[0]};
   assert((await clients.gemini.call("moo_status",wrong)).isError);
   assert((await clients.gemini.call("moo_dispatch",{provider:"gemini",session_id:wrong.session_id,source_job_id:ids[0],cwd:home,prompt:"x"})).isError);

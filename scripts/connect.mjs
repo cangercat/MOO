@@ -50,9 +50,12 @@ async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: { profile: { type: "string" }, check: { type: "boolean" }, apps: { type: "boolean" }, threads: { type: "boolean" },
-      view: { type: "boolean" }, "no-open": { type: "boolean" }, help: { type: "boolean" } },
+      view: { type: "boolean" }, "no-open": { type: "boolean" }, help: { type: "boolean" },
+      bundle: { type: "string" } },
   });
   const [host] = positionals;
+  const setup = values.bundle !== undefined;
+  if (setup && (host !== "dsh" || values.check || values.view || values["no-open"])) throw Error("Use dsh --bundle <new-folder> separately.");
   if (host === "workers") {
     const { listWorkers } = await import("../src/workers.mjs");
     console.log(JSON.stringify(await listWorkers(), null, 2));
@@ -63,9 +66,18 @@ async function main() {
     for (const [id, [label, , dest]] of Object.entries(hosts)) console.log(id.padEnd(16) + label + "   →   " + dest);
     console.log("\nThe default output is a configuration snippet. --check uses a temporary profile and no model.");
     console.log("node scripts/connect.mjs workers   →   Check local executables without signing in.");
+    console.log("node scripts/connect.mjs dsh --profile local --bundle <new-folder>   →   Generate a local DSH plugin without changing DSH.");
     return;
   }
   if (positionals.length !== 1) throw Error("Choose one client.");
+  if (setup) {
+    const { writeDshBundle } = await import("../src/dsh-install.mjs");
+    await checkConnection(host,values);
+    const plugin = await writeDshBundle(values.bundle,values);
+    const plugin_manager = {action:"install_bundle",target:"link:" + plugin.split(path.sep).join("/"),enabled:true};
+    console.log(JSON.stringify({plugin,plugin_manager,installed:false,connectionChecked:true,modelInvoked:false},null,2));
+    return;
+  }
   if (values.view && values.check) throw Error("Use --view or --check separately.");
   if (values.view) {
     const { startViewer, openViewer } = await import("../src/viewer.mjs");

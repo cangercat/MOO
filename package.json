@@ -1,6 +1,6 @@
 {
   "name": "moo-antigravity",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -30,6 +30,6 @@
     "esbuild": "^0.25.0",
     "marked": "^18.4.0"
   },
-  "description": "MOO · Multi-agent Operations Overseer for Codex, Claude Code and Gemini CLI",
+  "description": "MOO · Multi-agent Operations Overseer for Codex, Claude Code, Gemini CLI and DeepSeek Harness",
   "author": "cangercat"
 }
